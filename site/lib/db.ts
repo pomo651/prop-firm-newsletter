@@ -17,7 +17,7 @@ export async function rpc<T>(fn: string, args?: Record<string, unknown>): Promis
 }
 
 export * from "./types";
-import type { EditionSummary, Edition, OwnerAction, Stats } from "./types";
+import type { EditionSummary, Edition, OwnerAction, Stats, DailyRanking, PublicSources, Registry, SourceDetail, Submission, WeeklyRanking } from "./types";
 
 export const getStats = () => rpc<Stats>("ft_stats");
 export const getEditions = (includeDrafts: boolean) =>
@@ -30,3 +30,22 @@ export const ownerAction = (date: string, action: OwnerAction, videoUrl?: string
 
 export const isPreview = (key: string | string[] | undefined) =>
   !!process.env.PREVIEW_KEY && key === process.env.PREVIEW_KEY;
+
+// Source registry + scoring (supabase/migrations/20261214000000_*).
+
+export const getRegistry = () => rpc<Registry>("ft_registry");
+export const getPublicSources = () => rpc<PublicSources>("ft_public_sources");
+export const getSource = (slug: string) => rpc<SourceDetail | null>("ft_public_source", { slug_in: slug });
+export const getSubmissionsLog = (limit = 100) => rpc<Submission[]>("ft_submissions_log", { lim: limit });
+export const getDailyRanking = (date: string) => rpc<DailyRanking>("ft_daily_ranking", { d: date });
+export const getWeeklyRanking = (weekEnd: string) => rpc<WeeklyRanking>("ft_weekly_ranking", { week_end: weekEnd });
+
+// Today's New York date (the edition date) and the Sunday that ends the latest full week.
+export function nyToday(now = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
+export function lastSunday(today: string) {
+  const d = new Date(`${today}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - (d.getUTCDay() === 0 ? 7 : d.getUTCDay()));
+  return d.toISOString().slice(0, 10);
+}

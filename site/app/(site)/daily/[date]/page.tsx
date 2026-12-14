@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getEdition, isPreview } from "@/lib/db";
 import { OwnerPanel } from "@/components/OwnerPanel";
+import { WhyRank } from "@/components/WhyRank";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +50,7 @@ export default async function EditionPage({ params, searchParams }: Props) {
               {s.sources.map((u) => <li key={u}><a href={u} target="_blank" rel="noreferrer">{u}</a></li>)}
             </ul>
           )}
+          {e.ranking && <WhyRank ranking={e.ranking} sources={s.sources ?? []} />}
         </section>
       ))}
       {e.outro && <p style={{ whiteSpace: "pre-line" }}>{e.outro}</p>}

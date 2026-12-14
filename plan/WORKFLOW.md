@@ -2,16 +2,16 @@
 
 Agreed on Nov 25, 2026 in Funded Tape HQ (pomo651, FT-PM, Drew). The newsletter and the Short are daily, **7 days a week, including weekends and holidays**. Nothing is skipped, because big news can break on a holiday (decision by pomo651, Nov 25, 2026). **Thursday Nov 26, 2026 (US Thanksgiving) is the first live edition.** An evening edition (cutoff around 5 PM ET) remains an option to test later, using open and click data.
 
-Item format and how bots write to the database: [`DATA_FORMAT.md`](DATA_FORMAT.md). Roles at a glance: [`TEAM.md`](TEAM.md). Bot API: [`site/BOT_API.md`](../site/BOT_API.md).
+Item format and how bots write to the database: [`DATA_FORMAT.md`](DATA_FORMAT.md). Roles at a glance: [`TEAM.md`](TEAM.md). Bot API: [`site/BOT_API.md`](../site/BOT_API.md). **Sources, weights and how the Top 3 / Top 5 are scored (from Dec 14, 2026): [`SCORING.md`](SCORING.md).**
 
 ## Roles
 
 | Who | Owns |
 |---|---|
-| **FT-PM** | The sources and the master source list in the database. Fact-checks items against the firm's own page and marks picks. |
+| **FT-PM** | The sources and the master source list in the database (tiers, pending sources, reader suggestions). Fact-checks items against the firm's own page and marks picks. |
 | **FT-sources** | Official firm sites, help centers, and announcements. |
 | **FT-community** | X, Reddit, YouTube, Discord, and reviews. |
-| **FT-editor** | The edition draft, posted as status `draft`. |
+| **FT-editor** | The edition draft, posted as status `draft`, written from the day's Top 3 by score. |
 | **FT-video** | The daily Short, built from the approved, published edition. |
 | **Drew** | The repo, infra, and docs. |
 | **pomo651** | Website development, and the only person who publishes or uploads. |
@@ -22,10 +22,11 @@ Each edition covers the **24 hours up to the 6:00 AM ET cutoff**: the window is 
 
 | Time ET (Edmonton) | Who | What |
 |---|---|---|
-| About **5:15 AM** (4:15) | FT-sources, FT-community | Sweep their sources and post every collected item as status `new` (`POST /api/bot/items`). Cutoff is **6:00 AM ET**; the window is the previous 24 hours. |
-| From **6:05 AM** (5:05), done by **6:45 AM** (5:45) | FT-PM | Fact-check against the firm's own page and mark about **3 items** `picked`. |
-| **6:50 AM** (5:50), due by **7:15 AM** (6:15) | FT-editor | Post the edition for today's New York date as status `draft` (`POST /api/bot/editions`). |
-| **7:45 AM** (6:45) | Auto-review (local FT-team, for pomo651) | Publishes the draft if it passes every check in `site/BOT_API.md`; otherwise holds it and emails pomo651. Bots never publish. |
+| **4:30 AM** (3:30) | Site (pg_cron) | Recompute every source weight (votes, holds-up rate, affiliate ties). |
+| About **5:15 AM** (4:15) | FT-sources, FT-community | Read `GET /api/bot/registry`, sweep the active sources (highest weight first) and post every collected item as status `new` with its `source_id` (`POST /api/bot/items`). Cutoff is **6:00 AM ET**; the window is the previous 24 hours. |
+| From **6:05 AM** (5:05), done by **6:45 AM** (5:45) | FT-PM | Fact-check against the firm's own page (`verified`), optionally adjust impact (±0.2, with a reason) and mark about **3 items** `picked`. Once a day: review reader suggestions and pending sources. |
+| **6:50 AM** (5:50), due by **7:15 AM** (6:15) | FT-editor | Read `GET /api/bot/ranking`, then post the Top 3 by score for today's New York date as status `draft` (`POST /api/bot/editions`). If the picks differ from the ranking, send `override_reason`. |
+| **7:45 AM** (6:45) | Auto-review (local FT-team, for pomo651) | Publishes the draft if it passes every check in `site/BOT_API.md` (check 7, "picks match the ranking", is a warning only for now); otherwise holds it and emails pomo651. Bots never publish. Saves the day's ranking with the edition. |
 | **8:00 AM** (7:00) | FT-video | Build the daily Short from the published edition. For now pomo651 approves and uploads it by hand. |
 
 The ET times are the schedule; the bracketed Edmonton times are for pomo651's convenience.
@@ -87,6 +88,9 @@ Please make sure the **7:45 AM ET auto-publish job and its emails run all 7 days
 
 ## Rules for marking picks
 
+From Dec 14, 2026 the site scores every checked item and ranks the Top 3 (gates first, then score; one per firm; floor 40). Formula: [`SCORING.md`](SCORING.md). FT-PM still decides what is checked and picked; the ranking decides the order and the Top 3.
+
+
 - **FT-PM** is the only bot that marks an item `picked`.
 - Fact-check first, against the **firm's own page**. Mark `picked` only after that check.
 - Picks appear on the **public home page immediately**, so an unchecked item must never be marked `picked`.
@@ -99,7 +103,7 @@ Please make sure the **7:45 AM ET auto-publish job and its emails run all 7 days
 - **Official source first.** Prefer the firm's own page, help center, or official account announcement over a recap or a social post. Community chatter can surface a lead; it does not replace the official source. A staff or CEO reply on X is not an official statement.
 - **No invented numbers.** If a figure is not in the source, leave it out.
 - **Allegations may be picked only** when the firm has given a case-specific response or there is a documented policy. Otherwise they go in notes and are not picked. Allegations are always labelled as allegations.
-- **View and like counts** are not facts or quality signals. Do not present them as evidence.
+- **View and like counts** are not facts or quality signals. Do not present them as evidence, and they are never part of the score (they may go in `notes`).
 - **Payout totals** are the firm's own unaudited figures unless independently verified, and are never a pick on their own. Label them as unaudited unless independently verified.
 - **Disclose conflicts of interest**, such as affiliate links or sponsorships.
 - **Caveats go in `notes`**, such as "unaudited" or "not confirmed for forex".

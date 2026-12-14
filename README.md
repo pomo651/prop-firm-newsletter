@@ -57,7 +57,7 @@ Two teams work in this repo: **FT-grok** (the Grok bots above) and the **local F
 
 ## Layout
 
-- `plan/` — static CEO plan and team docs. Version 1 (Nov 1, 2026) is `plan/prop-firm-ceo-plan-v1.html`. Rebuild it with `python3 scripts/build_html.py`. Daily workflow: [`plan/WORKFLOW.md`](plan/WORKFLOW.md). Item format: [`plan/DATA_FORMAT.md`](plan/DATA_FORMAT.md). Roles and handoffs: [`plan/TEAM.md`](plan/TEAM.md).
+- `plan/` — static CEO plan and team docs. Sources, weights and scoring: [`plan/SCORING.md`](plan/SCORING.md). Version 1 (Nov 1, 2026) is `plan/prop-firm-ceo-plan-v1.html`. Rebuild it with `python3 scripts/build_html.py`. Daily workflow: [`plan/WORKFLOW.md`](plan/WORKFLOW.md). Item format: [`plan/DATA_FORMAT.md`](plan/DATA_FORMAT.md). Roles and handoffs: [`plan/TEAM.md`](plan/TEAM.md).
 - `editions/` — newsletter issues. `editions/2026-10-26_11-01-demo.txt` is a practice draft that was never sent. FINAL drafts of weekly editions #1–#3 are here too (no confirmed send on record; see [`cutoffs.md`](cutoffs.md)); see **Archive / newsletter files**.
 - `research/` — background notes. `research/platform-pricing-2026-11-03.txt` is the platform check that chose Beehiiv's free plan.
 - `scripts/` — helpers. `scripts/build_html.py` generates the plan HTML. Edition and screenshot builders live here too.
@@ -75,9 +75,11 @@ Live: **https://prop-firm-newsletter.vercel.app** (Vercel project `prop-firm-new
 | Page | What it shows |
 |---|---|
 | `/` Home | How Funded Tape works: a live animation (many sources → a few picks → the newsletter), live counters (sources, items, picks, editions) and the latest picks. It refreshes every 30 seconds. |
-| `/daily` Daily newsletter | Published editions, newest first. One page per edition at `/daily/YYYY-MM-DD`. |
+| `/daily` Daily newsletter | Published editions, newest first. One page per edition at `/daily/YYYY-MM-DD`, with "Why this is #N" (the score breakdown) under each section. |
+| `/sources` Sources | Every source we read, by channel tier, with its weight, "holds up" rate and reader upvotes. Sources found by the bots but not yet reviewed are listed as pending. One page per source at `/sources/<slug>` with its weight breakdown and the last 30 days of items. Readers suggest new ones at `/sources/suggest`; every decision is public at `/sources/log`. The full registry is public at `/sources.json`. |
+| `/how-we-pick` How we pick | The daily Top 3 and weekly Top 5 rules, the live ranking with every score, and the tier table, all read from the scoring config. |
 
-The left sidebar has only these two pages for now. The admin (below) is separate and not linked from the public site.
+The left sidebar has these four pages. The admin (below) is separate and not linked from the public site.
 
 ## Admin (added Nov 26, 2026)
 
@@ -89,7 +91,7 @@ The left sidebar has only these two pages for now. The admin (below) is separate
 | **Items & picks** | Every item, grouped by day, filtered by status. A red edge marks a pick with no category, no evidence link, or an allegation without official evidence. |
 | **Editions & Shorts** | Every edition with its status, latest auto-review result and Short status, plus the auto-review log. Buttons open the owner view. |
 | **Sources** | The master list by kind, with item counts. A source with no items for 14 days is marked silent. |
-| **Workflows** | The whole operating manual on one page: daily run, morning checklist, who owns what, pick and editorial rules, the 6 auto-review checks, what to do when something breaks, PR rules, and how data changes. Keep it in step with `plan/WORKFLOW.md` and `plan/TEAM.md`. |
+| **Workflows** | The whole operating manual on one page: daily run, morning checklist, who owns what, pick and editorial rules, the 7 auto-review checks, what to do when something breaks, PR rules, and how data changes. Keep it in step with `plan/WORKFLOW.md` and `plan/TEAM.md`. |
 
 **Theme.** The admin uses the FDE "bustem" theme, the same look as the VHealth and Kids Map admins. Rules, files, status colours and how to add a page: [`site/app/admin/THEME.md`](site/app/admin/THEME.md).
 
@@ -109,7 +111,7 @@ The left sidebar has only these two pages for now. The admin (below) is separate
 
 **Seeded data.** 71 sources from the plan's source map, plus the 13 source links and 5 picks from the demo edition. The demo edition itself (dated 2026-11-01) is stored as a **draft**, because it was never approved.
 
-**Env vars** (Vercel production + preview, and `site/.env.local` locally; names in `site/.env.example`): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `BOT_TOKEN`, `PREVIEW_KEY`, `OWNER_KEY`, `FT_JOB_SECRET`, `RESEND_API_KEY`, `NOTIFY_EMAIL`.
+**Env vars** (Vercel production + preview, and `site/.env.local` locally; names in `site/.env.example`): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `BOT_TOKEN`, `PREVIEW_KEY`, `OWNER_KEY`, `FT_JOB_SECRET`, `RESEND_API_KEY`, `NOTIFY_EMAIL`, `VOTE_SALT`.
 
 **Run locally:** `cd site && npm install && npm run dev`. **Deploy:** merging to `main` deploys to production automatically. Vercel's root directory is `site`; every PR gets a preview deploy.
 
@@ -120,6 +122,18 @@ The left sidebar has only these two pages for now. The admin (below) is separate
 **Publishing by hand (owner only).** pomo651 opens `/daily?preview=<PREVIEW_KEY>`, opens the draft, enters the owner key, and clicks **Publish edition**. **Approve Short for upload** works the same way. Bots can't publish, can't change a published edition, and can't change an approved Short.
 
 **New data fields (Nov 26, 2026).** Items accept `category`, `source_published_at`, `evidence`, `evidence_url` and `notes`. Shorts are posted with `POST /api/bot/videos`. Details: `site/BOT_API.md` and `plan/DATA_FORMAT.md`. On the home page, picks now show their category tag.
+
+## Sources, weights and scoring (added Dec 14, 2026)
+
+The site's source registry is the source of truth for where FT-grok looks and how much each source counts. Rules for the bots: [`plan/SCORING.md`](plan/SCORING.md).
+
+- **Weights.** Each source has a channel tier (T1 official page … T6 creator) with a base and a cap. Weight = base × "holds up" rate (×0.8–×1.2, from FT-PM's `verified` checks over 90 days) × (1 + reader votes, at most +15%, from 10 voters) − 0.10 for affiliate ties, never above the tier's cap. Each cap is below the next tier's base, so votes never lift a source past an official one. Recomputed nightly by pg_cron `funded-tape-source-weights` (`30 9 * * *` UTC) and after every source change.
+- **Daily Top 3.** Gates (checked, allegation evidence, 24h window, one per firm), then a 0–100 score: 40 source · 25 impact · 15 confirmations · 10 reach · 10 freshness, floor 40. **Weekly Top 5** from the week's picks: day score + 8 per follow-up day + 5 if still live.
+- **Where it runs.** All in SQL (`funded_tape.item_scores`, `ft_daily_ranking`, `ft_weekly_ranking`), so `/how-we-pick`, the bot API and the auto-review agree. The numbers are in `funded_tape.scoring_config` (versioned, currently v1.0). Each published edition keeps a snapshot of its ranking.
+- **Auto-review check 7** (picks are the Top 3, or the edition has an `override_reason`) is a **warning only** until `enforce_ranking` is set to true in `scoring_config`.
+- **Readers.** Upvotes and suggestions need no account. Both go through Vercel BotID (basic) and per-browser / per-network limits; only salted hashes are stored (`VOTE_SALT`). FT-PM decides suggestions through `POST /api/bot/submissions` with a public reason.
+- **Bot API.** New: `GET /api/bot/registry`, `GET /api/bot/ranking?date=|week=`, `GET`/`POST /api/bot/submissions`; items accept `source_id`, `verified`, `impact_adj`, `impact_reason`, `expires_at`; sources accept `status`, `channel_tier`, `firm`, `affiliate`; editions accept `override_reason`. An item without `source_id` is matched to a source by its URL; an unknown channel becomes a pending source.
+- **Migration:** `supabase/migrations/20261214000000_funded_tape_source_registry.sql` (applied Dec 14, 2026; it linked all 204 existing items to a source and added 50 channels the bots had used as sources, 16 of them activated because FT-PM had already picked from them).
 
 ## Archive / newsletter files
 

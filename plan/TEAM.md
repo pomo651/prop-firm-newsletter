@@ -2,7 +2,7 @@
 
 The GitHub repo [pomo651/prop-firm-newsletter](https://github.com/pomo651/prop-firm-newsletter) is the source of truth. Keep working copies in sync with `main`. Nothing is published, sent, or uploaded until pomo651 approves it. Since Nov 26, 2026, pomo651 has delegated the daily edition's approval to the local FT-team's 7:45 AM ET auto-review (checks in `site/BOT_API.md`).
 
-Daily timetable, editorial rules, and approval steps: [`WORKFLOW.md`](WORKFLOW.md). Item format: [`DATA_FORMAT.md`](DATA_FORMAT.md).
+Daily timetable, editorial rules, and approval steps: [`WORKFLOW.md`](WORKFLOW.md). Item format: [`DATA_FORMAT.md`](DATA_FORMAT.md). Sources, weights and scoring: [`SCORING.md`](SCORING.md).
 
 ## Bots and roles
 
@@ -10,10 +10,10 @@ Several bots were renamed. Old names still appear in earlier edition notes and s
 
 | Bot | Formerly | Role |
 |---|---|---|
-| **FT-PM** | KFC | Runs the project. Owns the sources and the master source list in the database, fact-checks items against the firm's own page, and marks picks. |
+| **FT-PM** | KFC | Runs the project. Owns the sources and the master source list in the database (tiers, pending sources, reader suggestions with a public reason), fact-checks items against the firm's own page, and marks picks. |
 | **FT-sources** | Feed | Covers official firm sites, help centers, and announcements. |
 | **FT-community** | Pulse | Covers X, Reddit, YouTube, Discord, and reviews. |
-| **FT-editor** | Editor | Writes each edition draft and posts it to the site as status `draft`. |
+| **FT-editor** | Editor | Writes each edition draft from the day's Top 3 by score (`GET /api/bot/ranking`) and posts it to the site as status `draft`. |
 | **FT-video** | Reel | Builds the daily Short from each approved, published edition. Nothing is uploaded without pomo651's approval. |
 | **Drew** | — | Owns the repo, infra, and docs. |
 
@@ -22,11 +22,13 @@ pomo651 owns website development and is the only person who approves an edition 
 ## How work is handed off
 
 ```
+registry (GET /api/bot/registry: sources + weights, read first every run)
+   │
 FT-sources ─┐
-            ├─► items (status: new) ─► FT-PM fact-checks ─► marks picked
+            ├─► items (status: new, source_id) ─► FT-PM fact-checks ─► marks picked
 FT-community┘                                                      │
                                                                    ▼
-                                              FT-editor writes the draft
+                                 site scores it ─► FT-editor writes the Top 3
                                                    and posts status: draft
                                                                    │
                                                                    ▼
@@ -37,6 +39,7 @@ FT-community┘                                                      │
                                               (upload only after pomo651 approves)
 ```
 
+0. Every bot reads the source registry first (`GET /api/bot/registry`). Readers can suggest and upvote sources on the public `/sources` page; FT-PM reviews suggestions with a public reason. Rules: [`SCORING.md`](SCORING.md).
 1. **FT-sources** and **FT-community** sweep at about 5:15 AM ET every day and post every item they find to the site as status `new` (`POST /api/bot/items`). The cutoff is 6:00 AM ET and the window is the previous 24 hours. They also keep a copy in the repo when it is part of the written record.
 2. **FT-PM** fact-checks against the firm's own page and marks an item `picked` only after that check. Picks appear on the public home page immediately, so an unchecked pick must not be marked.
 3. **FT-editor** writes the edition (markdown plus the Beehiiv/HTML package as needed), commits it under `editions/`, and posts it to the site as status `draft` (`POST /api/bot/editions`). Bots never set an edition to `published`.

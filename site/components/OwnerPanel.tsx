@@ -58,6 +58,9 @@ export function OwnerPanel({ date, status, video, review }: { date: string; stat
           Auto-review {new Date(review.ran_at).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" })} ET:{" "}
           <b>{review.result}</b>
           {review.reasons.length > 0 && <ul>{review.reasons.map((r) => <li key={r}>{r}</li>)}</ul>}
+          {review.warnings && review.warnings.length > 0 && (
+            <div className="review-warn">Warnings (don&apos;t block publishing):<ul>{review.warnings.map((r) => <li key={r}>{r}</li>)}</ul></div>
+          )}
         </div>
       )}
       <label>
