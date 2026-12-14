@@ -74,12 +74,14 @@ Live: **https://prop-firm-newsletter.vercel.app** (Vercel project `prop-firm-new
 
 | Page | What it shows |
 |---|---|
-| `/` Home | How Funded Tape works: a live animation (many sources → a few picks → the newsletter), live counters (sources, items, picks, editions) and the latest picks. It refreshes every 30 seconds. |
+| `/` Home | Serif hero, the live animation (many sources → a few picks → the newsletter), live counters, the latest picks as a feed with category filter chips, and a right rail with "Read the daily" and the top 5 sources by weight. It refreshes every 30 seconds. |
 | `/daily` Daily newsletter | Published editions, newest first. One page per edition at `/daily/YYYY-MM-DD`, with "Why this is #N" (the score breakdown) under each section. |
 | `/sources` Sources | Every source we read, by channel tier, with its weight, "holds up" rate and reader upvotes. Sources found by the bots but not yet reviewed are listed as pending. One page per source at `/sources/<slug>` with its weight breakdown and the last 30 days of items. Readers suggest new ones at `/sources/suggest`; every decision is public at `/sources/log`. The full registry is public at `/sources.json`. |
 | `/how-we-pick` How we pick | The daily Top 3 and weekly Top 5 rules, the live ranking with every score, and the tier table, all read from the scoring config. |
 
 The left sidebar has these four pages. The admin (below) is separate and not linked from the public site.
+
+**Look (Dec 14, 2026).** The public site follows `site/DESIGN.md`: a Substack-style reader look (Spectral serif headlines, system sans body, hairlines, 8px buttons). The sidebar has two switches at the bottom: **Appearance** (Auto / Light / Dark) and **Accent** (Green = our brand, Orange = Substack-style), saved per browser. A link can force them: `?theme=dark&accent=orange`. Nothing about the data or the bot API changed. The admin keeps its own bustem look.
 
 ## Admin (added Nov 26, 2026)
 

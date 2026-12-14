@@ -56,6 +56,15 @@ export function FlowField({ sources, pulse }: { sources: number; pulse: number }
 
     let W = 0, H = 0, dpr = 1, raf = 0;
     const off = document.createElement("canvas");
+    // colours come from the theme tokens (globals.css) so light/dark and the accent switch apply here too
+    const c = { ink: "60,70,75", acc: "23,112,95", card: "#fff" };
+    const readColors = () => {
+      const cs = getComputedStyle(document.documentElement);
+      c.ink = cs.getPropertyValue("--flow-line").trim() || c.ink;
+      c.acc = cs.getPropertyValue("--accent-rgb").trim() || c.acc;
+      c.card = cs.getPropertyValue("--surface").trim() || c.card;
+    };
+    readColors();
 
     const bundleY = (b: number) => 0.1 + (b / (BUNDLES - 1)) * 0.8;
     // y (0..1) of line l at x (0..1)
@@ -83,14 +92,14 @@ export function FlowField({ sources, pulse }: { sources: number; pulse: number }
           const px = x * W, py = yAt(l, x) * H;
           if (s) g.lineTo(px, py); else g.moveTo(px, py);
         }
-        g.strokeStyle = "rgba(60,70,75,0.13)";
+        g.strokeStyle = `rgba(${c.ink},0.13)`;
         g.lineWidth = 0.7;
         g.stroke();
         if (!l.pass) {
           // stopped lines fade out just past the gate
           const grad = g.createLinearGradient(GATE * W, 0, maxX(l) * W, 0);
-          grad.addColorStop(0, "rgba(60,70,75,0.13)");
-          grad.addColorStop(1, "rgba(60,70,75,0)");
+          grad.addColorStop(0, `rgba(${c.ink},0.13)`);
+          grad.addColorStop(1, `rgba(${c.ink},0)`);
           g.beginPath();
           for (let s = 0; s <= 20; s++) {
             const x = GATE + (s / 20) * (maxX(l) - GATE);
@@ -106,13 +115,13 @@ export function FlowField({ sources, pulse }: { sources: number; pulse: number }
             const px = x * W, py = yAt(l, x) * H;
             if (s) g.lineTo(px, py); else g.moveTo(px, py);
           }
-          g.strokeStyle = "rgba(23,112,95,0.32)";
+          g.strokeStyle = `rgba(${c.acc},0.32)`;
           g.lineWidth = 0.9;
           g.stroke();
         }
       }
       // gate ticks
-      g.strokeStyle = "rgba(60,70,75,0.25)";
+      g.strokeStyle = `rgba(${c.ink},0.25)`;
       g.lineWidth = 1;
       g.beginPath();
       g.moveTo(GATE * W, 0.03 * H);
@@ -120,16 +129,16 @@ export function FlowField({ sources, pulse }: { sources: number; pulse: number }
       g.stroke();
       // newsletter card
       const cx = 0.93 * W, cy = 0.5 * H;
-      g.fillStyle = "#fff";
-      g.strokeStyle = "#17705f";
+      g.fillStyle = c.card;
+      g.strokeStyle = `rgb(${c.acc})`;
       g.lineWidth = 1.5;
       g.beginPath();
       g.roundRect(cx - 4, cy - 26, 40, 52, 5);
       g.fill();
       g.stroke();
-      g.fillStyle = "#17705f";
+      g.fillStyle = `rgb(${c.acc})`;
       g.fillRect(cx + 4, cy - 17, 18, 3);
-      g.fillStyle = "rgba(23,112,95,0.35)";
+      g.fillStyle = `rgba(${c.acc},0.35)`;
       for (let k = 0; k < 4; k++) g.fillRect(cx + 4, cy - 8 + k * 7, 24, 2);
     }
 
@@ -169,10 +178,10 @@ export function FlowField({ sources, pulse }: { sources: number; pulse: number }
         }
         const fade = l.pass ? 1 : 1 - ease((x1 - GATE) / 0.06);
         ctx!.strokeStyle = d.bright
-          ? "rgba(23,112,95,1)"
+          ? `rgba(${c.acc},1)`
           : pastGate && l.pass
-            ? `rgba(23,112,95,${0.8 * fade})`
-            : `rgba(40,48,52,${0.55 * fade})`;
+            ? `rgba(${c.acc},${0.8 * fade})`
+            : `rgba(${c.ink},${0.55 * fade})`;
         ctx!.lineWidth = d.bright ? 2.4 : 1.3;
         ctx!.stroke();
         return true;
@@ -188,9 +197,20 @@ export function FlowField({ sources, pulse }: { sources: number; pulse: number }
     }
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
+    const mo = new MutationObserver(() => {
+      readColors();
+      drawStatic();
+      if (reduce) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(off, 0, 0);
+      }
+    });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-accent"] });
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      mo.disconnect();
     };
   }, [sources]);
 

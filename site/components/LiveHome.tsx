@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { CATEGORY_LABEL, type Stats } from "@/lib/types";
+import { CATEGORY_LABEL, type Category, type Stats } from "@/lib/types";
 import { FlowField } from "./FlowField";
 
 const POLL_MS = 30_000;
@@ -14,16 +15,17 @@ const KIND_LABEL: Record<string, string> = {
 const n = (v: number) => v.toLocaleString("en-US");
 const ago = (iso: string) => {
   const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
-  if (m < 60) return `${Math.max(m, 1)}m ago`;
-  if (m < 60 * 24) return `${Math.round(m / 60)}h ago`;
+  if (m < 60) return `${Math.max(m, 1)}m`;
+  if (m < 60 * 24) return `${Math.round(m / 60)}h`;
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 };
 
-export function LiveHome({ initial }: { initial: Stats }) {
+export function LiveHome({ initial, rail }: { initial: Stats; rail: React.ReactNode }) {
   const [stats, setStats] = useState(initial);
   const [pulse, setPulse] = useState(0);
   const [fresh, setFresh] = useState<Set<number>>(new Set());
   const [slot, setSlot] = useState(0);
+  const [cat, setCat] = useState<Category | "all">("all");
   const seen = useRef(new Set(initial.latest.map((p) => p.id)));
 
   // poll for new counts and picks
@@ -57,6 +59,8 @@ export function LiveHome({ initial }: { initial: Stats }) {
 
   const current = stats.latest[slot % Math.max(stats.latest.length, 1)];
   const kinds = Object.entries(stats.sourceKinds).sort((a, b) => b[1] - a[1]);
+  const cats = (Object.keys(CATEGORY_LABEL) as Category[]).filter((c) => stats.latest.some((p) => p.category === c));
+  const shown = cat === "all" ? stats.latest : stats.latest.filter((p) => p.category === cat);
 
   return (
     <>
@@ -79,52 +83,112 @@ export function LiveHome({ initial }: { initial: Stats }) {
         bundles through, and those become the newsletter.
       </p>
 
-      <div className="steps">
-        <div className="step">
-          <h3><small>01</small>Watch</h3>
-          <div className="big">{n(stats.sources)}<small>sources</small></div>
-          <p>Firm help centers and rule pages, official X accounts, trade press, Reddit, YouTube and review sites.</p>
-          <div className="meta">{kinds.map(([k, v]) => `${KIND_LABEL[k] ?? k} ${v}`).join(" · ") || "—"}</div>
-        </div>
-        <div className="step">
-          <h3><small>02</small>Collect</h3>
-          <div className="big">{n(stats.items)}<small>items</small></div>
-          <p>Every rule change, launch, payout story and firm reply the watchers see is kept and grouped by story.</p>
-          <div className="meta">Last 24 hours: {n(stats.items24h)}</div>
-        </div>
-        <div className="step">
-          <h3><small>03</small>Pick</h3>
-          <div className="big">{n(stats.picks)}<small>picks</small></div>
-          <p>Marketing posts, rumours and repeats are dropped. What&apos;s left is checked against the firm&apos;s own page.</p>
-          <div className="meta">Last 24 hours: {n(stats.picks24h)}</div>
-        </div>
-        <div className="step">
-          <h3><small>04</small>Publish</h3>
-          <div className="big">{n(stats.editions)}<small>editions</small></div>
-          <p>The few that matter become the daily newsletter: what changed, why it matters, and the source.</p>
-          <div className="meta">{stats.latestEdition ? `Latest: ${stats.latestEdition}` : "First edition coming soon"}</div>
-        </div>
-      </div>
-
-      <div className="picks">
-        <div className="section-head">
-          <h2>Latest picks</h2>
-          <span className="live">Live · updates every 30s</span>
-        </div>
-        {stats.latest.length === 0 && <div className="empty">Nothing picked yet.</div>}
-        {stats.latest.map((p) => (
-          <div key={p.id} className={`pick${fresh.has(p.id) ? " fresh" : ""}`}>
-            <time dateTime={p.picked_at}>{ago(p.picked_at)}</time>
-            <div>
-              <a href={p.url} target="_blank" rel="noreferrer">{p.title}</a>
-              <div className="src">
-                {p.category && <span className={`cat cat-${p.category}`}>{CATEGORY_LABEL[p.category]}</span>}
-                {p.source}{p.firm ? ` · ${p.firm}` : ""}
-              </div>
+      <div className="home-grid">
+        <div>
+          <div className="stats">
+            <div className="stat">
+              <div className="lbl"><small>01</small>Watch</div>
+              <b>{n(stats.sources)}</b>
+              <div className="meta" title={kinds.map(([k, v]) => `${KIND_LABEL[k] ?? k} ${v}`).join(" · ")}>sources</div>
+            </div>
+            <div className="stat">
+              <div className="lbl"><small>02</small>Collect</div>
+              <b>{n(stats.items)}</b>
+              <div className="meta">items · {n(stats.items24h)} today</div>
+            </div>
+            <div className="stat">
+              <div className="lbl"><small>03</small>Pick</div>
+              <b>{n(stats.picks)}</b>
+              <div className="meta">picks · {n(stats.picks24h)} today</div>
+            </div>
+            <div className="stat">
+              <div className="lbl"><small>04</small>Publish</div>
+              <b>{n(stats.editions)}</b>
+              <div className="meta">{stats.latestEdition ? `latest ${stats.latestEdition}` : "editions"}</div>
             </div>
           </div>
-        ))}
+
+          <div className="chips-bar" role="group" aria-label="Filter by category">
+            <button type="button" className="chip" aria-pressed={cat === "all"} onClick={() => setCat("all")}>All</button>
+            {cats.map((c) => (
+              <button key={c} type="button" className="chip" aria-pressed={cat === c} onClick={() => setCat(c)}>
+                {CATEGORY_LABEL[c]}
+              </button>
+            ))}
+          </div>
+
+          <div className="feed-head">
+            <h2>Latest picks</h2>
+            <span className="live">Live · updates every 30s</span>
+          </div>
+          {shown.length === 0 && <div className="empty">Nothing picked yet.</div>}
+          {shown.map((p, i) => (
+            <div key={p.id}>
+              <article className={`post${fresh.has(p.id) ? " fresh" : ""}`}>
+                <span className="avatar" aria-hidden>{(p.firm ?? p.source).slice(0, 1).toUpperCase()}</span>
+                <div>
+                  <div className="post-meta">
+                    <b>{p.firm ?? p.source}</b>
+                    <time dateTime={p.picked_at}>{ago(p.picked_at)}</time>
+                  </div>
+                  <a className="post-title" href={p.url} target="_blank" rel="noreferrer">{p.title}</a>
+                  <div className="post-foot">
+                    {p.category && <span className={`cat cat-${p.category}`}>{CATEGORY_LABEL[p.category]}</span>}
+                    <span>via {p.source}</span>
+                  </div>
+                </div>
+              </article>
+              {i === 1 && <Promo />}
+            </div>
+          ))}
+          {shown.length < 2 && <Promo />}
+          <Banner />
+        </div>
+        <aside className="rail">{rail}</aside>
       </div>
     </>
+  );
+}
+
+function Promo() {
+  return (
+    <div className="card promo">
+      <div>
+        <h3>Every pick, scored in public</h3>
+        <p>
+          Official pages first, readers second, sponsors never. Each source has a weight you can inspect, and each pick
+          shows the formula that put it in the Top 3.
+        </p>
+        <div className="cta">
+          <Link className="btn primary" href="/how-we-pick">How we pick</Link>
+          <Link className="btn ghost" href="/sources">Our sources</Link>
+        </div>
+      </div>
+      <svg className="promo-art" viewBox="0 0 120 96" fill="none" aria-hidden>
+        {[14, 26, 38, 50, 62, 74, 86].map((y, k) => (
+          <path key={y} d={`M4 ${y} C 40 ${y}, 50 48, 76 48`} stroke="currentColor" strokeOpacity={k % 3 === 1 ? 0.9 : 0.25} strokeWidth="1.5" />
+        ))}
+        <path d="M76 12v72" stroke="currentColor" strokeOpacity=".35" />
+        <rect x="90" y="30" width="24" height="34" rx="3" fill="currentColor" />
+        <path d="M95 39h14M95 45h14M95 51h9" stroke="var(--on-accent)" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+    </div>
+  );
+}
+
+function Banner() {
+  return (
+    <div className="banner">
+      <div>
+        <h3>One edition a day.<br />Only what changed.</h3>
+        <p>Rule changes, payouts, pricing and launches from the prop firms you trade, with why it matters and the source.</p>
+        <Link className="btn" href="/daily">Read the daily →</Link>
+      </div>
+      <svg className="banner-art" viewBox="0 0 160 110" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" aria-hidden>
+        <path d="M4 100 L24 80 L38 88 L56 60 L70 70 L88 38 L104 52 L122 20 L138 34 L156 6" strokeOpacity=".95" />
+        <path d="M4 104 L28 90 L44 96 L62 76 L78 84 L96 58 L112 68 L130 44 L156 30" strokeOpacity=".5" />
+        <path d="M4 108 L30 100 L50 104 L70 92 L90 98 L110 82 L132 86 L156 64" strokeOpacity=".3" />
+      </svg>
+    </div>
   );
 }

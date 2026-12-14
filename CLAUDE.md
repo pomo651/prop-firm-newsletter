@@ -51,7 +51,7 @@ FT-grok marks each PR it opens with: **"Done by FT-grok — needs local FT-team 
 - Never edit `bustem.css`. Funded Tape additions go in `admin.css` with the `ft-` prefix, using theme tokens only (no new hex values).
 - Colour means status only; max 2 pill buttons per row (one black primary on the right); tables over stacked cards.
 - Add each new page to `GROUPS` in `components/admin/AdminNav.tsx`; check it at 1440px and 390px.
-- The public site (`/`, `/daily`) keeps its own look in `app/globals.css`. Don't mix the two.
+- The public site (`/`, `/daily`, `/sources`, `/how-we-pick`) keeps its own look: spec in `site/DESIGN.md`, tokens in `app/globals.css` (light/dark × green/orange accent). Don't mix the two.
 
 ## Facts worth knowing
 

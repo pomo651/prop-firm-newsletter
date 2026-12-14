@@ -22,6 +22,7 @@ export default async function Daily({ searchParams }: { searchParams: Promise<{ 
       </div>
       {drafts && <div className="draft-banner">Preview mode: drafts are shown. Only published editions are public.</div>}
       {editions.length === 0 && <div className="empty">The first edition is on its way.</div>}
+      <div className="edition-list">
       {editions.map((e) => (
         <Link key={e.edition_date} className="edition-card" href={`/daily/${e.edition_date}${q}`}>
           <span className="date">{fmt(e.edition_date)}</span>
@@ -31,6 +32,7 @@ export default async function Daily({ searchParams }: { searchParams: Promise<{ 
           <ol>{e.headlines.map((h) => <li key={h}>{h}</li>)}</ol>
         </Link>
       ))}
+      </div>
     </>
   );
 }

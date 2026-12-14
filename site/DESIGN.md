@@ -1,0 +1,85 @@
+# Funded Tape public site: design guide
+
+Applies to the public site (`app/(site)/*`, styles in `app/globals.css`). The admin (`/admin`) keeps the bustem guide in `app/admin/THEME.md`; don't mix the two.
+
+Reference: Substack's reader pages, mainly [substack.com/explore](https://substack.com/explore) (layout, light + dark) and [substack.com/jobs](https://substack.com/jobs) (serif headlines, warm gradient hero). We borrow the feel, not the brand: no Substack logo, copy or illustrations.
+
+## 1. Principles
+
+| Rule | What it means here |
+|---|---|
+| Reading first | Serif headlines, generous line height, one content column of about 640px |
+| One accent | The accent colour marks the primary action, links that matter and "live" signals. Nothing else is coloured, except status tags |
+| Quiet chrome | Hairline dividers (1px `--line`), no shadows except the small card lift |
+| Same page in both themes | Every colour is a token. Components never hard-code hex values |
+
+## 2. Layout
+
+```
+┌──────────┬───────────────────────────────────────┬──────────────┐
+│ sidebar  │  main column (feed, max 680px)        │ right rail   │
+│ 240px    │                                       │ 320px        │
+│ icon nav │  pages without a rail use max 1000px  │ home only    │
+│ CTA      │                                       │ hidden <1200 │
+│ theme    │                                       │              │
+└──────────┴───────────────────────────────────────┴──────────────┘
+```
+
+- Below 820px the sidebar becomes a top bar (logo, nav, theme controls) and the rail stacks under the feed.
+- Side gutter on phones: 16px. No horizontal page scroll.
+
+## 3. Type
+
+| Role | Font | Size / weight |
+|---|---|---|
+| Display (hero h1) | Spectral (serif) | clamp(36px, 5vw, 56px) / 500, line-height 1.12 |
+| Page h1 | Spectral | 34px / 500 |
+| Section h2 | Spectral | 24px / 500 |
+| Card title / post title | System sans (SF Pro) | 17px / 600 |
+| Body | System sans | 16px / 400, line-height 1.6 |
+| Meta, captions | System sans | 13px / 400, `--muted` |
+| Eyebrow | System sans | 12px / 600, uppercase, 0.14em tracking, `--accent-ink` |
+
+Spectral is loaded with `next/font/google` (self-hosted at build, no runtime request to Google).
+
+## 4. Colour tokens
+
+Set on `<html>` by two attributes: `data-theme` (`light` | `dark`) and `data-accent` (`green` | `orange`).
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--bg` | `#ffffff` | `#151617` | page |
+| `--surface` | `#ffffff` | `#1c1d1f` | cards, rail |
+| `--surface-2` | `#f0f0f0` | `#2a2b2d` | secondary button, hover, chips |
+| `--line` | `#e6e6e6` | `#2e3033` | hairlines |
+| `--text` | `#363737` | `#ececec` | body |
+| `--heading` | `#1f2020` | `#ffffff` | headlines |
+| `--muted` | `#757575` | `#a3a3a3` | meta |
+| `--faint` | `#929292` | `#7c7c7c` | captions |
+
+| Accent | `--accent` (fills) | `--accent-ink` (text, light / dark) |
+|---|---|---|
+| green (current brand) | `#17705f` | `#17705f` / `#3cb393` |
+| orange (Substack) | `#ff6719` | `#e8590c` / `#ff7a33` |
+
+`--accent-soft` is the accent at 12% (light) or 18% (dark). Status pairs (`--warn-*`, `--bad-*`, `--info-*`) have their own light/dark values in `globals.css`.
+
+## 5. Components
+
+| Component | Spec |
+|---|---|
+| Primary button `.btn.primary` | accent fill, white text, radius 8px, 15px/600, 10px 18px padding |
+| Secondary button `.btn` | `--surface-2` fill, no border, same size |
+| Pill chip `.chip` | radius 8px, 13px/600, `--surface-2`; selected = `--text` fill + `--bg` text (Explore's "All") |
+| Soft pill `.pill-soft` | accent-soft fill, accent-ink text (Substack's "Subscribe") |
+| Card `.card` | `--surface`, 1px `--line`, radius 12px, 24px padding |
+| Banner card `.banner` | solid accent fill, white serif title (Substack's green "Grow your publication") |
+| Post row `.post` | 36px round avatar (source initial), name · time, title, category tag |
+| Hero band `.hero-band` | warm radial gradient from `--accent-soft` (jobs page) |
+
+## 6. Theme + accent switch
+
+- Sidebar footer: **Appearance** = System / Light / Dark (Substack's settings choice), **Accent** = Green / Orange.
+- Saved in `localStorage` (`ft-theme`, `ft-accent`). A tiny inline script sets the attributes before first paint so there is no flash.
+- URL override for sharing a comparison: `?theme=dark&accent=orange` (also saved).
+- The home flow animation reads the tokens from CSS and redraws when either attribute changes.
