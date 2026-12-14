@@ -7,6 +7,7 @@ import { useSyncExternalStore } from "react";
 
 type Theme = "system" | "light" | "dark";
 type Accent = "green" | "orange";
+const DEFAULT_ACCENT: Accent = "orange"; // keep in sync with THEME_SCRIPT in app/layout.tsx and :root in globals.css
 
 const read = <T extends string>(key: string, fallback: T): T => {
   try {
@@ -53,20 +54,20 @@ const THEMES: { v: Theme; label: string; icon: React.ReactNode }[] = [
   { v: "dark", label: "Dark", icon: <Moon /> },
 ];
 const ACCENTS: { v: Accent; label: string }[] = [
-  { v: "green", label: "Green" },
   { v: "orange", label: "Orange" },
+  { v: "green", label: "Green" },
 ];
 
 // Saved choice as one snapshot string ("theme|accent"); null on the server so SSR and hydration match.
 const EVT = "ft-prefs";
-const snapshot = () => `${read<Theme>("ft-theme", "system")}|${read<Accent>("ft-accent", "green")}`;
+const snapshot = () => `${read<Theme>("ft-theme", "system")}|${read<Accent>("ft-accent", DEFAULT_ACCENT)}`;
 function subscribe(cb: () => void) {
   const mq = matchMedia("(prefers-color-scheme: dark)");
   // follow the OS while on "system"
-  const onOs = () => read<Theme>("ft-theme", "system") === "system" && apply("system", read<Accent>("ft-accent", "green"));
+  const onOs = () => read<Theme>("ft-theme", "system") === "system" && apply("system", read<Accent>("ft-accent", DEFAULT_ACCENT));
   // another tab changed the choice: apply it here too
   const onStorage = () => {
-    apply(read<Theme>("ft-theme", "system"), read<Accent>("ft-accent", "green"));
+    apply(read<Theme>("ft-theme", "system"), read<Accent>("ft-accent", DEFAULT_ACCENT));
     cb();
   };
   window.addEventListener(EVT, cb);
@@ -85,7 +86,7 @@ export function ThemeSwitch() {
 
   const pickTheme = (t: Theme) => {
     save("ft-theme", t);
-    apply(t, accent ?? "green");
+    apply(t, accent ?? DEFAULT_ACCENT);
     window.dispatchEvent(new Event(EVT));
   };
   const pickAccent = (a: Accent) => {
@@ -96,24 +97,19 @@ export function ThemeSwitch() {
 
   return (
     <div className="prefs">
-      <div className="pref">
-        <div className="pref-label">Appearance</div>
+      <div className="pref-label">Appearance</div>
+      <div className="prefs-row">
         <div className="seg" role="group" aria-label="Appearance">
           {THEMES.map((x) => (
-            <button key={x.v} type="button" aria-pressed={theme === x.v} title={x.label} onClick={() => pickTheme(x.v)}>
+            <button key={x.v} type="button" aria-pressed={theme === x.v} title={x.label} aria-label={x.label} onClick={() => pickTheme(x.v)}>
               {x.icon}
-              <span>{x.label}</span>
             </button>
           ))}
         </div>
-      </div>
-      <div className="pref">
-        <div className="pref-label">Accent</div>
-        <div className="seg" role="group" aria-label="Accent colour">
+        <div className="seg dots" role="group" aria-label="Accent colour">
           {ACCENTS.map((x) => (
-            <button key={x.v} type="button" aria-pressed={accent === x.v} title={x.label} onClick={() => pickAccent(x.v)}>
+            <button key={x.v} type="button" aria-pressed={accent === x.v} title={x.label} aria-label={x.label} onClick={() => pickAccent(x.v)}>
               <i className={`dot dot-${x.v}`} aria-hidden />
-              <span>{x.label}</span>
             </button>
           ))}
         </div>

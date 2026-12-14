@@ -19,7 +19,7 @@ if(location.pathname.indexOf('/admin')===0)return;
 var t=q.get('theme'),a=q.get('accent');
 if(t==='light'||t==='dark'||t==='system')ls.setItem('ft-theme',t);
 if(a==='green'||a==='orange')ls.setItem('ft-accent',a);
-t=ls.getItem('ft-theme')||'system';a=ls.getItem('ft-accent')||'green';
+t=ls.getItem('ft-theme')||'system';a=ls.getItem('ft-accent')||'orange';
 if(t==='system')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
 d.dataset.theme=t;d.dataset.accent=a;
 }catch(e){}})();`;

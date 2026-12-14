@@ -81,7 +81,7 @@ Live: **https://prop-firm-newsletter.vercel.app** (Vercel project `prop-firm-new
 
 The left sidebar has these four pages. The admin (below) is separate and not linked from the public site.
 
-**Look (Dec 14, 2026).** The public site follows `site/DESIGN.md`: a Substack-style reader look (Spectral serif headlines, system sans body, hairlines, 8px buttons). The sidebar has two switches at the bottom: **Appearance** (Auto / Light / Dark) and **Accent** (Green = our brand, Orange = Substack-style), saved per browser. A link can force them: `?theme=dark&accent=orange`. Nothing about the data or the bot API changed. The admin keeps its own bustem look.
+**Look (Dec 14, 2026).** The public site follows `site/DESIGN.md`: a Substack-style reader look (Spectral serif headlines, system sans body, hairlines, 8px buttons). The accent is **orange** by default (pomo651, Dec 14, 2026). At the bottom of the sidebar, **Appearance** (Auto / Light / Dark) has two colour dots beside it to switch the accent (Orange / Green), saved per browser. A link can force them: `?theme=dark&accent=orange`. Nothing about the data or the bot API changed. The admin keeps its own bustem look.
 
 ## Admin (added Nov 26, 2026)
 

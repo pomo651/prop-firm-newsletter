@@ -20,19 +20,19 @@
   --bad-bg: #fbe4e1; --bad-ink: #a1362b;
   --info-bg: #e4ecf6; --info-ink: #2f5486;
   --flow-line: 60, 70, 75;
-  /* accent: green (default) */
-  --accent: #17705f;
-  --accent-hover: #125d4f;
-  --accent-ink: #17705f;
-  --accent-rgb: 23, 112, 95;
-  --accent-soft: rgba(23, 112, 95, 0.12);
-}
-:root[data-accent="orange"] {
+  /* accent: orange (default) */
   --accent: #ff6719;
   --accent-hover: #ff5600;
   --accent-ink: #e8590c;
   --accent-rgb: 255, 103, 25;
   --accent-soft: rgba(255, 103, 25, 0.12);
+}
+:root[data-accent="green"] {
+  --accent: #17705f;
+  --accent-hover: #125d4f;
+  --accent-ink: #17705f;
+  --accent-rgb: 23, 112, 95;
+  --accent-soft: rgba(23, 112, 95, 0.12);
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -50,18 +50,18 @@
   --bad-bg: rgba(229, 83, 61, 0.18); --bad-ink: #f08a7a;
   --info-bg: rgba(88, 140, 214, 0.18); --info-ink: #93b6ea;
   --flow-line: 210, 214, 218;
-  --accent: #1f8a74;
-  --accent-hover: #24a088;
-  --accent-ink: #3cb393;
-  --accent-rgb: 60, 179, 147;
-  --accent-soft: rgba(60, 179, 147, 0.18);
-}
-:root[data-theme="dark"][data-accent="orange"] {
   --accent: #ff6719;
   --accent-hover: #ff7a33;
   --accent-ink: #ff7a33;
   --accent-rgb: 255, 103, 25;
   --accent-soft: rgba(255, 103, 25, 0.18);
+}
+:root[data-theme="dark"][data-accent="green"] {
+  --accent: #1f8a74;
+  --accent-hover: #24a088;
+  --accent-ink: #3cb393;
+  --accent-rgb: 60, 179, 147;
+  --accent-soft: rgba(60, 179, 147, 0.18);
 }
 
 :root {
@@ -111,8 +111,13 @@ h1, h2 { color: var(--heading); }
 .main > * { max-width: 1000px; }
 
 /* ---------- theme + accent switch ---------- */
-.prefs { display: flex; flex-direction: column; gap: 10px; }
-.pref { display: flex; flex-direction: column; gap: 6px; }
+.prefs { display: flex; flex-direction: column; gap: 6px; }
+.prefs-row { display: flex; gap: 6px; align-items: stretch; }
+.prefs-row .seg:first-child { flex: 1; }
+.seg.dots button { flex: none; width: 30px; }
+.prefs-row .seg:first-child { min-width: 0; }
+.prefs-row .seg button span { display: none; }
+.prefs-row .seg button svg { width: 16px; height: 16px; }
 .pref-label { font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--faint); padding: 0 6px; }
 .seg { display: flex; gap: 2px; padding: 3px; background: var(--surface-2); border-radius: 10px; }
 .seg button {
@@ -122,7 +127,7 @@ h1, h2 { color: var(--heading); }
 }
 .seg button svg { width: 14px; height: 14px; flex: none; }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--heading); font-weight: 600; box-shadow: var(--lift); }
-.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
 .dot-green { background: #17705f; }
 .dot-orange { background: #ff6719; }
 
@@ -140,10 +145,10 @@ h1, h2 { color: var(--heading); }
   .nav a svg { width: 18px; height: 18px; }
   .sidebar .side-cta, .sidebar-foot .fine { display: none; }
   .sidebar-foot { margin: 0 0 0 auto; padding: 0; }
-  .prefs { flex-direction: row; gap: 6px; }
   .pref-label { display: none; }
   .seg button { padding: 5px 7px; }
   .seg button span { display: none; }
+  .seg.dots button { width: 28px; }
   .main { padding: 20px 16px 56px; }
 }
 

@@ -59,8 +59,8 @@ Set on `<html>` by two attributes: `data-theme` (`light` | `dark`) and `data-acc
 
 | Accent | `--accent` (fills) | `--accent-ink` (text, light / dark) |
 |---|---|---|
-| green (current brand) | `#17705f` | `#17705f` / `#3cb393` |
-| orange (Substack) | `#ff6719` | `#e8590c` / `#ff7a33` |
+| orange (Substack, **default**) | `#ff6719` | `#e8590c` / `#ff7a33` |
+| green (previous brand) | `#17705f` | `#17705f` / `#3cb393` |
 
 `--accent-soft` is the accent at 12% (light) or 18% (dark). Status pairs (`--warn-*`, `--bad-*`, `--info-*`) have their own light/dark values in `globals.css`.
 
@@ -79,7 +79,7 @@ Set on `<html>` by two attributes: `data-theme` (`light` | `dark`) and `data-acc
 
 ## 6. Theme + accent switch
 
-- Sidebar footer: **Appearance** = System / Light / Dark (Substack's settings choice), **Accent** = Green / Orange.
-- Saved in `localStorage` (`ft-theme`, `ft-accent`). A tiny inline script sets the attributes before first paint so there is no flash.
+- Sidebar footer, one row: **Appearance** = Auto / Light / Dark (Substack's settings choice), with two colour dots right beside it for the **accent** (Orange default, Green).
+- Defaults: Auto + Orange. Saved in `localStorage` (`ft-theme`, `ft-accent`). A tiny inline script sets the attributes before first paint so there is no flash.
 - URL override for sharing a comparison: `?theme=dark&accent=orange` (also saved).
 - The home flow animation reads the tokens from CSS and redraws when either attribute changes.
