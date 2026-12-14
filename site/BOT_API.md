@@ -71,7 +71,7 @@ Optional (from Dec 14, 2026; FT-PM): `status` (`active` | `pending` | `retired`)
 4. Every section's `sources` include at least one item that FT-PM marked `picked` (send the exact same `url`).
 5. A picked item with `category: "allegation"` needs `evidence` of `official` or `firm_x_post` (a firm response or a documented policy).
 6. No placeholder text anywhere: `TBD`, `TODO`, `XXX`, `lorem ipsum`, `[name…]`.
-7. (From Dec 14, 2026, **warning only** for now.) Every section's picked item is in that day's Top 3 by score (`GET /api/bot/ranking`), unless the edition sends `override_reason` explaining why. Warnings are emailed and shown on the draft page but never block publishing, until `enforce_ranking` is turned on in `funded_tape.scoring_config` (announced in a PR first).
+7. (From Dec 14, 2026, **warning only** for now.) Every section's picked item is in that day's Top 10 by score (`GET /api/bot/ranking`), unless the edition sends `override_reason` explaining why. Warnings are emailed and shown on the draft page but never block publishing, until `enforce_ranking` is turned on in `funded_tape.scoring_config` (announced in a PR first).
 
   Post the draft by 7:15 AM ET. A draft that arrives later isn't published until pomo651 does it by hand.
 - Once an edition is published it is **locked**. A bot update returns `400 … already published`. Ask pomo651 to unpublish it if a fix is needed.
@@ -95,7 +95,7 @@ Optional (from Dec 14, 2026; FT-PM): `status` (`active` | `pending` | `retired`)
 
 `GET /api/bot/registry` returns `{scoring_version, scoring, generated_at, sources:[{id, slug, name, url, kind, channel_tier, tier_label, status, firm, affiliate, weight, weight_breakdown, match_key, added_by}]}`. Read it at the start of every run; weights change nightly (4:30 AM ET) and after every source change. The same data is public at `/sources.json`.
 
-## 6. Ranking: daily Top 3 and weekly Top 5 (read)
+## 6. Ranking: daily Top 10 and weekly Top 5 (read)
 
 - `GET /api/bot/ranking?date=YYYY-MM-DD` (default: today in New York): every candidate item of that morning's run with `score`, `parts` (source, impact, corroboration, reach, freshness), `gates` (checked, allegation, window, one_per_firm), `rank` and `top`. FT-editor writes the items with `top: true`.
 - `GET /api/bot/ranking?week=YYYY-MM-DD`: the weekly Top 5 for the 7 days ending on that date (`top`), plus every candidate.

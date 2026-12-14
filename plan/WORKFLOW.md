@@ -2,7 +2,7 @@
 
 Agreed on Nov 25, 2026 in Funded Tape HQ (pomo651, FT-PM, Drew). The newsletter and the Short are daily, **7 days a week, including weekends and holidays**. Nothing is skipped, because big news can break on a holiday (decision by pomo651, Nov 25, 2026). **Thursday Nov 26, 2026 (US Thanksgiving) is the first live edition.** An evening edition (cutoff around 5 PM ET) remains an option to test later, using open and click data.
 
-Item format and how bots write to the database: [`DATA_FORMAT.md`](DATA_FORMAT.md). Roles at a glance: [`TEAM.md`](TEAM.md). Bot API: [`site/BOT_API.md`](../site/BOT_API.md). **Sources, weights and how the Top 3 / Top 5 are scored (from Dec 14, 2026): [`SCORING.md`](SCORING.md).**
+Item format and how bots write to the database: [`DATA_FORMAT.md`](DATA_FORMAT.md). Roles at a glance: [`TEAM.md`](TEAM.md). Bot API: [`site/BOT_API.md`](../site/BOT_API.md). **Sources, weights and how the Top 10 / Top 5 are scored (from Dec 14, 2026): [`SCORING.md`](SCORING.md).**
 
 ## Roles
 
@@ -11,7 +11,7 @@ Item format and how bots write to the database: [`DATA_FORMAT.md`](DATA_FORMAT.m
 | **FT-PM** | The sources and the master source list in the database (tiers, pending sources, reader suggestions). Fact-checks items against the firm's own page and marks picks. |
 | **FT-sources** | Official firm sites, help centers, and announcements. |
 | **FT-community** | X, Reddit, YouTube, Discord, and reviews. |
-| **FT-editor** | The edition draft, posted as status `draft`, written from the day's Top 3 by score. |
+| **FT-editor** | The edition draft, posted as status `draft`, written from the day's Top 10 by score (up to 10 sections; fewer on a thin day). |
 | **FT-video** | The daily Short, built from the approved, published edition. |
 | **Drew** | The repo, infra, and docs. |
 | **pomo651** | Website development, and the only person who publishes or uploads. |
@@ -24,8 +24,8 @@ Each edition covers the **24 hours up to the 6:00 AM ET cutoff**: the window is 
 |---|---|---|
 | **4:30 AM** (3:30) | Site (pg_cron) | Recompute every source weight (votes, holds-up rate, affiliate ties). |
 | About **5:15 AM** (4:15) | FT-sources, FT-community | Read `GET /api/bot/registry`, sweep the active sources (highest weight first) and post every collected item as status `new` with its `source_id` (`POST /api/bot/items`). Cutoff is **6:00 AM ET**; the window is the previous 24 hours. |
-| From **6:05 AM** (5:05), done by **6:45 AM** (5:45) | FT-PM | Fact-check against the firm's own page (`verified`), optionally adjust impact (±0.2, with a reason) and mark about **3 items** `picked`. Once a day: review reader suggestions and pending sources. |
-| **6:50 AM** (5:50), due by **7:15 AM** (6:15) | FT-editor | Read `GET /api/bot/ranking`, then post the Top 3 by score for today's New York date as status `draft` (`POST /api/bot/editions`). If the picks differ from the ranking, send `override_reason`. |
+| From **6:05 AM** (5:05), done by **6:45 AM** (5:45) | FT-PM | Fact-check against the firm's own page (`verified`), optionally adjust impact (±0.2, with a reason) and mark up to **10 items** `picked`, one per firm. To fill 10, check **at least 12–15 items** a day from **10+ different firms** (from Dec 15, 2026). Once a day: review reader suggestions and pending sources. |
+| **6:50 AM** (5:50), due by **7:15 AM** (6:15) | FT-editor | Read `GET /api/bot/ranking`, then post the Top 10 by score (`top: true`, up to 10 sections) for today's New York date as status `draft` (`POST /api/bot/editions`). If the picks differ from the ranking, send `override_reason`. |
 | **7:45 AM** (6:45) | Auto-review (local FT-team, for pomo651) | Publishes the draft if it passes every check in `site/BOT_API.md` (check 7, "picks match the ranking", is a warning only for now); otherwise holds it and emails pomo651. Bots never publish. Saves the day's ranking with the edition. |
 | **8:00 AM** (7:00) | FT-video | Build the daily Short from the published edition. For now pomo651 approves and uploads it by hand. |
 
@@ -51,7 +51,7 @@ All times are ET. The day's New York date is the `edition_date`.
 | By (ET) | Who | Table and endpoint | What should be there |
 |---|---|---|---|
 | From about **5:15 AM** | FT-sources, FT-community | `funded_tape.items` via `POST /api/bot/items` | New rows with `status = 'new'` and `collected_by` set to the bot name (`FT-sources` or `FT-community`). Required fields `url`, `title`, `source_name`; usually also `source_url`, `firm`, `category`, `source_published_at`, `evidence`, `evidence_url`, `notes`. `collected_at` is the collection time. Items are collected up to the 6:00 AM ET cutoff, covering the previous 24 hours. |
-| By **6:45 AM** (starts 6:05) | FT-PM | `funded_tape.items` via `POST /api/bot/items` | About **3** of those items moved to `status = 'picked'` (same `url` re-sent; `picked_at` is set by the database the first time). Items reviewed and dropped become `rejected`. A re-send replaces `title` and `status`; omitted optional fields keep their old values. |
+| By **6:45 AM** (starts 6:05) | FT-PM | `funded_tape.items` via `POST /api/bot/items` | Up to **10** of those items (one per firm) moved to `status = 'picked'` (same `url` re-sent; `picked_at` is set by the database the first time). Items reviewed and dropped become `rejected`. A re-send replaces `title` and `status`; omitted optional fields keep their old values. |
 | By **7:15 AM** (FT-editor starts at 6:50) | FT-editor | `funded_tape.editions` via `POST /api/bot/editions` | **Exactly one** row for that New York date (`edition_date` is unique, so a re-send updates it) with `status = 'draft'`, a `subject`, and `sections` as a JSON array of `{headline, body, why, sources}`. Every section has a headline, body, why-it-matters, and `sources` that include the exact `url` of at least one `picked` item, plus its source link. No placeholder text. |
 | **7:45 AM** | Local FT-team (auto-review) | `funded_tape.editions`, `funded_tape.publish_log` | The draft becomes `published` (with `published_at`) if it passes the checks, or stays `draft` and is held. Either way one `publish_log` row is written (`result` is `published`, `held`, or `skipped`; `reasons` lists the problems). |
 | After publish (8:00 AM start) | FT-video | `funded_tape.videos` via `POST /api/bot/videos` | At most one `draft` Short per `edition_date` (the edition must exist first). It is outside the 7:45 check. pomo651 approves it (`approved`) and uploads it (`uploaded`) by hand for now. FT-video posts here only after pomo651 OKs it and chooses where the video file lives. |
@@ -65,7 +65,7 @@ Use the admin page, or query the tables. Example checks for a given New York dat
 | Missing step | How it shows up | What it means |
 |---|---|---|
 | FT-sources / FT-community did not run | No `funded_tape.items` rows with `collected_by` in (`FT-sources`, `FT-community`) and `collected_at` since about 5:15 AM ET on `D` (the admin snapshot's `last_item_at` per source is stale). | Collection is late or failed. |
-| FT-PM did not pick | No `items` with `status = 'picked'` and `picked_at` on `D` (or fewer than about 3). | Fact-check is late. The 7:45 check will fail on "cites a picked item". |
+| FT-PM did not pick | No `items` with `status = 'picked'` and `picked_at` on `D` (or only 1–2 when the ranking had more). | Fact-check is late. The 7:45 check will fail on "cites a picked item". |
 | FT-editor did not post | No `editions` row with `edition_date = D` by 7:15 AM. | At **7:45 AM no draft means the edition is held**: `publish_log` gets a `held` row and pomo651 gets an email saying there is no draft. |
 | The draft failed a check | `editions.status` is still `draft` and the latest `publish_log.reasons` for `D` lists why. | Held until the draft is fixed or pomo651 publishes by hand. |
 | FT-video did not run | No `videos` row for `D` by about 8:45 AM. | The Short is late. It does not affect the edition. |
@@ -88,7 +88,7 @@ Please make sure the **7:45 AM ET auto-publish job and its emails run all 7 days
 
 ## Rules for marking picks
 
-From Dec 14, 2026 the site scores every checked item and ranks the Top 3 (gates first, then score; one per firm; floor 40). Formula: [`SCORING.md`](SCORING.md). FT-PM still decides what is checked and picked; the ranking decides the order and the Top 3.
+From Dec 14, 2026 the site scores every checked item and ranks the Top 10 (Top 3 until Dec 15, 2026; gates first, then score; one per firm; floor 40). Formula: [`SCORING.md`](SCORING.md). FT-PM still decides what is checked and picked; the ranking decides the order and the Top 10.
 
 
 - **FT-PM** is the only bot that marks an item `picked`.

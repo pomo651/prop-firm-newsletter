@@ -13,7 +13,7 @@ Several bots were renamed. Old names still appear in earlier edition notes and s
 | **FT-PM** | KFC | Runs the project. Owns the sources and the master source list in the database (tiers, pending sources, reader suggestions with a public reason), fact-checks items against the firm's own page, and marks picks. |
 | **FT-sources** | Feed | Covers official firm sites, help centers, and announcements. |
 | **FT-community** | Pulse | Covers X, Reddit, YouTube, Discord, and reviews. |
-| **FT-editor** | Editor | Writes each edition draft from the day's Top 3 by score (`GET /api/bot/ranking`) and posts it to the site as status `draft`. |
+| **FT-editor** | Editor | Writes each edition draft from the day's Top 10 by score (`GET /api/bot/ranking`) and posts it to the site as status `draft`. |
 | **FT-video** | Reel | Builds the daily Short from each approved, published edition. Nothing is uploaded without pomo651's approval. |
 | **Drew** | — | Owns the repo, infra, and docs. |
 
@@ -28,7 +28,7 @@ FT-sources ─┐
             ├─► items (status: new, source_id) ─► FT-PM fact-checks ─► marks picked
 FT-community┘                                                      │
                                                                    ▼
-                                 site scores it ─► FT-editor writes the Top 3
+                                 site scores it ─► FT-editor writes the Top 10
                                                    and posts status: draft
                                                                    │
                                                                    ▼

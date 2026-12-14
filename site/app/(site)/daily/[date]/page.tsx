@@ -64,7 +64,7 @@ export default async function EditionPage({ params, searchParams }: Props) {
           {e.sections.map((s, i) => {
             const src = s.sources?.[0];
             return (
-              <section className="post story" key={i}>
+              <section className="post story" id={`s-${i + 1}`} key={i}>
                 <Logo name={s.headline} url={src} />
                 <div>
                   <div className="post-meta">

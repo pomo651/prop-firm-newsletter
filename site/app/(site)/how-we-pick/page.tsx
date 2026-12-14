@@ -5,7 +5,7 @@ import { CATEGORY_LABEL, type Category } from "@/lib/types";
 import { RankRow } from "@/components/RankRow";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "How we pick", description: "How Funded Tape scores sources and picks the daily Top 3 and weekly Top 5." };
+export const metadata: Metadata = { title: "How we pick", description: "How Funded Tape scores sources and picks the daily Top 10 and weekly Top 5." };
 
 const fmt = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
@@ -18,7 +18,7 @@ export default async function HowWePick() {
   const weekEnd = lastSunday(nyToday());
   const week = await getWeeklyRanking(weekEnd);
   const wt = c.item.weights;
-  const shown = ranking.items.filter((r) => r.top || r.score >= c.item.min_score).slice(0, 8);
+  const shown = ranking.items.filter((r) => r.top || r.score >= c.item.min_score).slice(0, c.item.daily_top + 5);
 
   return (
     <>

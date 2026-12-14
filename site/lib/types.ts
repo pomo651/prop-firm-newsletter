@@ -35,6 +35,7 @@ export type EditionSummary = {
   published_at: string | null;
   section_count: number;
   headlines: string[];
+  stories: { headline: string; firm: string | null; url: string | null }[];
 };
 
 export type Video = {

@@ -4,7 +4,7 @@ import { nyToday } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-// ?date=YYYY-MM-DD → daily Top 3 with score parts (default: today in New York).
+// ?date=YYYY-MM-DD → daily Top N (scoring_config item.daily_top, 10 from v1.1) with score parts (default: today in New York).
 // ?week=YYYY-MM-DD → weekly Top 5 for the 7 days ending that date.
 export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;

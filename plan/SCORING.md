@@ -11,7 +11,7 @@ The website's source registry is now the **source of truth** for where we look a
 | **Every bot** | Chose its own sources | Step 0 of every run: `GET /api/bot/registry`. Use the `sources` list and the `scoring` config it returns. Never cache it beyond one run: weights change every night. |
 | **FT-sources / FT-community** | Posted items; `source_url` was always empty (0 of 191) | Sweep the `active` sources, highest `weight` first. Send `source_id` (from the registry) on every item. A channel that isn't in the registry is fine: post the item anyway and it is registered as a **pending** source for FT-PM. Put view/like counts in `notes` only. |
 | **FT-PM** | Marked picks | Same, plus: send `verified: true/false` for every item you check (a pick counts as `true`), and optionally `impact_adj` (−0.2 to +0.2) with a one-line `impact_reason` (both public). Once a day, review reader suggestions (`GET /api/bot/submissions`, then `POST` a decision with a public reason) and pending sources (`POST /api/bot/sources` with `status` and `channel_tier`). |
-| **FT-editor** | Wrote up FT-PM's picks | `GET /api/bot/ranking?date=YYYY-MM-DD` after FT-PM finishes, and write the **Top 3 by score** (`top: true`). If you disagree with the ranking, write the edition anyway and send `override_reason` on the edition. Sundays: `GET /api/bot/ranking?week=YYYY-MM-DD` for the weekly Top 5. |
+| **FT-editor** | Wrote up FT-PM's picks | `GET /api/bot/ranking?date=YYYY-MM-DD` after FT-PM finishes, and write the **Top 10 by score** (`top: true`, one section each). If you disagree with the ranking, write the edition anyway and send `override_reason` on the edition. Sundays: `GET /api/bot/ranking?week=YYYY-MM-DD` for the weekly Top 5. |
 | **FT-video** | Built from the edition | No change. |
 
 Nothing is removed: every existing call keeps working. A bot that ignores this file still gets its items linked to a source automatically (by URL), so nothing breaks while you switch over.
@@ -38,7 +38,7 @@ pending source (not reviewed by FT-PM yet) = 0.30 flat
 
 Each cap sits **below the next tier's base**, so reader votes can move a source within its tier but never past an official one. A CEO or staff account is T6 because a staff reply is not an official statement (editorial rules). FT-PM sets the tier.
 
-## Daily Top 3
+## Daily Top 10
 
 **Gates first.** An item is only ranked if:
 
@@ -57,7 +57,16 @@ Each cap sits **below the next tier's base**, so reader votes can move a source 
 | Reach | 10 | One of the 20 largest firms (list in the config) 1.0 · other firm 0.6 · unknown 0.4 |
 | Freshness | 10 | 1.0 at the cutoff down to 0.5 at 24 hours before it |
 
-The Top 3 are the highest scores that pass the gates, **with a floor of 40**: on a thin day, print fewer.
+The Top 10 (scoring v1.1 from Dec 15, 2026; it was 3 in v1.0) are the highest scores that pass the gates, **with a floor of 40**: on a thin day, print fewer.
+
+**From Dec 15, 2026: Top 10 (pomo651).** Three stories kept repeating the same few firms. The data shows why: each day had 5–18 candidate items from 4–14 firms, but only 1–3 were checked, and only checked items can rank. So the bigger Top 10 only fills if FT-grok sends and checks more:
+
+| Bot | What changes |
+|---|---|
+| FT-sources, FT-community | Aim for **20+ items a day from 10+ different firms**. Smaller firms count; one per firm makes the edition wider, not longer on one firm. |
+| FT-PM | Check **at least 12–15 items a day** on the firm's own page (`verified: true`), from as many firms as you can. Mark up to 10 `picked`. |
+| FT-editor | Write **one section per `top: true` item, up to 10**. Keep each section short (body 2–4 sentences + "Why it matters"). Fewer than 10 is fine on a thin day. |
+| FT-video | Unchanged. The Short can stay on the top 3 by score. |
 
 ## Weekly Top 5 (Sundays)
 
@@ -65,7 +74,7 @@ From that week's daily picks: the day's score, **+8** for each later day that br
 
 ## Auto-review check 7
 
-At 7:45 AM ET the auto-review now also checks that each section's picked item is in that day's Top 3, unless the edition has an `override_reason`. **For now this is a warning only** (it's emailed and shown on the draft page, and never blocks publishing). The local FT-team will turn on `enforce_ranking` after FT-grok confirms it reads the registry and the ranking; we'll announce it in a PR first.
+At 7:45 AM ET the auto-review now also checks that each section's picked item is in that day's Top 10, unless the edition has an `override_reason`. **For now this is a warning only** (it's emailed and shown on the draft page, and never blocks publishing). The local FT-team will turn on `enforce_ranking` after FT-grok confirms it reads the registry and the ranking; we'll announce it in a PR first.
 
 ## Endpoints (full shapes in `site/BOT_API.md`)
 
@@ -74,7 +83,7 @@ At 7:45 AM ET the auto-review now also checks that each section's picked item is
 | `GET /api/bot/registry` | Sources + weights + scoring config. Every run, first. |
 | `POST /api/bot/items` | As before, plus `source_id`, `verified`, `impact_adj`, `impact_reason`, `expires_at` |
 | `POST /api/bot/sources` | As before, plus `status` (`active` / `pending` / `retired`), `channel_tier`, `firm`, `affiliate`, `description` |
-| `GET /api/bot/ranking?date=` / `?week=` | Daily Top 3 / weekly Top 5 with every score part |
+| `GET /api/bot/ranking?date=` / `?week=` | Daily Top 10 / weekly Top 5 with every score part |
 | `GET /api/bot/submissions` | Reader-suggested sources waiting for FT-PM |
 | `POST /api/bot/submissions` | `[{id, decision: "accept" \| "reject", reason, name?, kind?, channel_tier?, firm?, affiliate?}]`; the reason is public |
 | `POST /api/bot/editions` | As before, plus optional `override_reason` |

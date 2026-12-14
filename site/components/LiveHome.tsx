@@ -158,7 +158,7 @@ function Promo() {
         <h3>Every pick, scored in public</h3>
         <p>
           Official pages first, readers second, sponsors never. Each source has a weight you can inspect, and each pick
-          shows the formula that put it in the Top 3.
+          shows the formula that put it in the Top 10.
         </p>
         <div className="cta">
           <Link className="btn primary" href="/how-we-pick">How we pick</Link>

@@ -25,7 +25,7 @@ Reference: Substack's reader pages, mainly [substack.com/explore](https://substa
 └──────────┴───────────────────────────────────────┴──────────────┘
 ```
 
-- Home, Daily (`/daily`) and each edition (`/daily/<date>`) share one layout: feed column of `.post` rows split by hairlines, plus the same right rail (`components/SiteRail.tsx`). On Daily each row is one edition (date tile, subject, preview, headlines). On an edition page each row is one story (firm logo, number + source, headline, body, Why it matters, Why this is #N, source links).
+- Home and each edition (`/daily/<date>`) share one layout: feed column of `.post` rows split by hairlines, plus the same right rail (`components/SiteRail.tsx`). Daily (`/daily`) is the exception: no rail, a cover card for the latest edition, the firm × day tracker (`.tracker`, horizontal scroll with a sticky firm column on phones) and a 3-column grid of edition cards (`.ed-card`). On an edition page each row is one story (firm logo, number + source, headline, body, Why it matters, Why this is #N, source links).
 - Content is centred in the space right of the sidebar, max width 1048px (`--content-w` = feed 680 + gap 48 + rail 320), via `.page` in `app/(site)/layout.tsx`. Source pages and other article pages centre their 700px column. The home hero band's background bleeds full width, but its text uses the same centred 1048px column.
 - Below 820px the sidebar becomes a top bar (logo, nav, theme controls) and the rail stacks under the feed.
 - Side gutter on phones: 16px. No horizontal page scroll.
