@@ -75,7 +75,7 @@ Live: **https://prop-firm-newsletter.vercel.app** (Vercel project `prop-firm-new
 | Page | What it shows |
 |---|---|
 | `/` Home | Serif hero, the live animation (many sources → a few picks → the newsletter), live counters, the latest picks as a feed with category filter chips, and a right rail with "Read the daily" and the top 5 sources by weight. It refreshes every 30 seconds. |
-| `/daily` Daily newsletter | Published editions, newest first. One page per edition at `/daily/YYYY-MM-DD`, with "Why this is #N" (the score breakdown) under each section. |
+| `/daily` Daily newsletter | Published editions, newest first, one row per edition in the same feed style as Home. One page per edition at `/daily/YYYY-MM-DD`: one row per story with the firm logo, and "Why this is #N" (the score breakdown) under each. Both pages have the Home right rail. |
 | `/sources` Sources | Every source we read, by channel tier, with its weight, "holds up" rate and reader upvotes. Sources found by the bots but not yet reviewed are listed as pending. One page per source at `/sources/<slug>` with its weight breakdown and the last 30 days of items. Readers suggest new ones at `/sources/suggest`; every decision is public at `/sources/log`. The full registry is public at `/sources.json`. |
 | `/how-we-pick` How we pick | The daily Top 3 and weekly Top 5 rules, the live ranking with every score, and the tier table, all read from the scoring config. |
 
