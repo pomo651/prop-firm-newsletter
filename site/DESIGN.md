@@ -75,7 +75,8 @@ Set on `<html>` by two attributes: `data-theme` (`light` | `dark`) and `data-acc
 | Soft pill `.pill-soft` | accent-soft fill, accent-ink text (Substack's "Subscribe") |
 | Card `.card` | `--surface`, 1px `--line`, radius 12px, 24px padding |
 | Banner card `.banner` | solid accent fill, white serif title (Substack's green "Grow your publication") |
-| Post row `.post` | 36px round avatar (source initial), name · time, title, category tag |
+| Post row `.post` | 40px round logo, name · time, title, category tag |
+| Logo `<Logo>` (`.avatar`) | The firm's or source's own site icon on a white circle with a hairline, served by `/api/logo?d=<domain>` (favicon, cached 30 days). The domain comes from `lib/logos.ts`: firm name → official site, else the source URL (help.topstep.com → topstep.com), else the account name on X / Reddit / Telegram (x.com/E8Markets → e8markets.com). Unknown or no icon → the first letter on `--accent-soft`. Used on the home feed, Top sources, the Sources table and each source page |
 | Hero band `.hero-band` | warm radial gradient from `--accent-soft` (jobs page) |
 
 ## 6. Theme + accent switch

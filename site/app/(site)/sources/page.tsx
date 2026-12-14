@@ -4,6 +4,7 @@ import { getPublicSources } from "@/lib/db";
 import { TIER_TABS, host } from "@/lib/sources";
 import { TierTag, WeightBar } from "@/components/TierTag";
 import { VoteButton } from "@/components/VoteButton";
+import { Logo } from "@/components/Logo";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Our sources", description: "Every source Funded Tape reads, with its weight and how it was scored." };
@@ -55,9 +56,12 @@ export default async function Sources({ searchParams }: { searchParams: Promise<
         <div className="src-row src-head"><span>Source</span><span>Channel</span><span>Weight</span><span>Holds up*</span><span>Votes</span></div>
         {shown.map((s) => (
           <div className="src-row" key={s.id}>
-            <span>
-              <Link className="src-name" href={`/sources/${s.slug}`}>{s.name}</Link>
-              <small>{host(s.url)} · {s.items_30d} items / 30d</small>
+            <span className="src-who">
+              <Logo name={s.name} url={s.url} />
+              <span>
+                <Link className="src-name" href={`/sources/${s.slug}`}>{s.name}</Link>
+                <small>{host(s.url)} · {s.items_30d} items / 30d</small>
+              </span>
             </span>
             <span><TierTag tier={s.channel_tier} label={data.tiers[s.channel_tier]?.label} />{s.affiliate && <span className="tier aff">affiliate</span>}</span>
             <span><WeightBar value={s.weight} />{s.breakdown && s.weight != null && s.weight >= s.breakdown.cap && <small> cap</small>}</span>
@@ -78,7 +82,7 @@ export default async function Sources({ searchParams }: { searchParams: Promise<
           <div className="src-table">
             {pending.map((s) => (
               <div className="src-row" key={s.id}>
-                <span><Link className="src-name" href={`/sources/${s.slug}`}>{s.name}</Link><small>{host(s.url)} · {s.items_30d} items / 30d</small></span>
+                <span className="src-who"><Logo name={s.name} url={s.url} /><span><Link className="src-name" href={`/sources/${s.slug}`}>{s.name}</Link><small>{host(s.url)} · {s.items_30d} items / 30d</small></span></span>
                 <span><TierTag tier={s.channel_tier} label={data.tiers[s.channel_tier]?.label} /></span>
                 <span><WeightBar value={s.weight} /></span>
                 <span className="num">—</span>

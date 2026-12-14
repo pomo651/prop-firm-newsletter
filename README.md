@@ -83,6 +83,8 @@ The left sidebar has these four pages. The admin (below) is separate and not lin
 
 **Look (Dec 14, 2026).** The public site follows `site/DESIGN.md`: a Substack-style reader look (Spectral serif headlines, system sans body, hairlines, 8px buttons). The accent is **orange** by default (pomo651, Dec 14, 2026). At the bottom of the sidebar, **Appearance** (Auto / Light / Dark) has two colour dots beside it to switch the accent (Orange / Green), saved per browser. A link can force them: `?theme=dark&accent=orange`. Nothing about the data or the bot API changed. The admin keeps its own bustem look.
 
+**Firm logos (Dec 14, 2026).** Firms and sources show their own logo (their site's icon) on the home feed, Top sources, the Sources table and each source page. The page works out which site from the item's `firm`, the source URL, or the X / Reddit / Telegram account name, using the list in `site/lib/logos.ts`. A firm or account that isn't known shows its first letter instead. FT-grok: writing the exact firm name in `firm` (e.g. `Goat Funded Trader`) is what makes the right logo show. A new firm needs one line in `FIRM_DOMAINS`.
+
 ## Admin (added Nov 26, 2026)
 
 **https://prop-firm-newsletter.vercel.app/admin** is for pomo651 and the local FT-team. Sign in with the `PREVIEW_KEY` (the same key that opens drafts). The admin only reads. Publishing and approving Shorts still happen on the draft page with the `OWNER_KEY`, as before.

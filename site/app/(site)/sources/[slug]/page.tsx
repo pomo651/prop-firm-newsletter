@@ -6,6 +6,7 @@ import { CATEGORY_LABEL } from "@/lib/types";
 import { host, w } from "@/lib/sources";
 import { TierTag } from "@/components/TierTag";
 import { VoteButton } from "@/components/VoteButton";
+import { Logo } from "@/components/Logo";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,7 @@ export default async function SourcePage({ params }: Props) {
   return (
     <article className="article wide">
       <Link className="back" href="/sources">← All sources</Link>
-      <h1 className="src-h1">{s.name} <TierTag tier={s.channel_tier} label={s.tier_label} />{s.affiliate && <span className="tier aff">affiliate</span>}{s.status === "pending" && <span className="badge">Pending review</span>}</h1>
+      <h1 className="src-h1"><Logo name={s.name} firm={s.firm} url={s.url} className="lg" />{s.name} <TierTag tier={s.channel_tier} label={s.tier_label} />{s.affiliate && <span className="tier aff">affiliate</span>}{s.status === "pending" && <span className="badge">Pending review</span>}</h1>
       <p className="lede small">
         <a href={s.url} target="_blank" rel="noreferrer">{host(s.url)}</a>
         {s.firm && <> · {s.firm}</>} · tracked since {day(s.created_at)} · added by {s.added_by === "seed" ? "FT-PM (launch list)" : s.added_by ?? "FT-PM"}

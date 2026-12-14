@@ -258,6 +258,14 @@ h1, h2 { color: var(--heading); }
   width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
   font-weight: 700; font-size: 15px; color: var(--accent-ink); background: var(--accent-soft);
 }
+.avatar { flex: none; overflow: hidden; }
+/* Real logos sit on white with a hairline so dark and transparent icons read in both themes. */
+.avatar.has-logo { background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatar.lg { width: 44px; height: 44px; font-size: 18px; }
+.src-who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.src-who .avatar { width: 32px; height: 32px; font-size: 13px; }
+.src-who > span { min-width: 0; }
 .post-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
 .post-meta b { color: var(--heading); font-weight: 600; }
 .post-title { display: block; margin: 4px 0 8px; font-size: 17px; font-weight: 600; line-height: 1.4; color: var(--heading); text-decoration: none; }

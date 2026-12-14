@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { CATEGORY_LABEL, type Category, type Stats } from "@/lib/types";
 import { FlowField } from "./FlowField";
+import { Logo } from "./Logo";
 
 const POLL_MS = 30_000;
 const ROTATE_MS = 5_000;
@@ -125,7 +126,7 @@ export function LiveHome({ initial, rail }: { initial: Stats; rail: React.ReactN
           {shown.map((p, i) => (
             <div key={p.id}>
               <article className={`post${fresh.has(p.id) ? " fresh" : ""}`}>
-                <span className="avatar" aria-hidden>{(p.firm ?? p.source).slice(0, 1).toUpperCase()}</span>
+                <Logo name={p.firm ?? p.source} firm={p.firm} url={p.url} />
                 <div>
                   <div className="post-meta">
                     <b>{p.firm ?? p.source}</b>

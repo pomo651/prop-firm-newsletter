@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getPublicSources, getStats } from "@/lib/db";
 import { host } from "@/lib/sources";
 import { LiveHome } from "@/components/LiveHome";
+import { Logo } from "@/components/Logo";
 import { BrandMark } from "@/components/Sidebar";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +32,7 @@ export default async function Home() {
         {top.map((s, i) => (
           <div className="top-src" key={s.id}>
             <span className="n">{i + 1}</span>
-            <span className="avatar" aria-hidden>{s.name.slice(0, 1).toUpperCase()}</span>
+            <Logo name={s.name} url={s.url} />
             <span className="top-src-name">
               <Link className="name" href={`/sources/${s.slug}`}>{s.name}</Link>
               <small>{host(s.url)} · weight {(s.weight ?? 0).toFixed(2)}</small>
