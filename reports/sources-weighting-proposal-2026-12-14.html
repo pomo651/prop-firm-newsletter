@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Funded Tape 信源与权重方案</title>
+  <style>
+    :root {
+      --bg: #fafaf8;
+      --surface: #ffffff;
+      --text: #1a1a1a;
+      --muted: #6b7280;
+      --accent: #2563eb;
+      --border: #e5e7eb;
+      --done: #059669;
+      --progress: #d97706;
+      --blocked: #dc2626;
+      --killed: #6b7280;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 40px 20px;
+    }
+    .container { max-width: 1100px; margin: 0 auto; }
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 32px;
+      margin-bottom: 24px;
+    }
+    h1 { font-size: 32px; margin-bottom: 4px; letter-spacing: -0.02em; }
+    h2 { font-size: 22px; margin: 28px 0 14px; letter-spacing: -0.01em; }
+    h3 { font-size: 16px; margin: 16px 0 8px; }
+    h4 { font-size: 14px; margin: 12px 0 6px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .meta { color: var(--muted); font-size: 14px; margin-top: 8px; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 16px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+    .badge-draft { background: #fef3c7; color: #92400e; }
+    .badge-done { background: #d1fae5; color: #065f46; }
+    .badge-progress { background: #fed7aa; color: #9a3412; }
+    .badge-blocked { background: #fee2e2; color: #991b1b; }
+    .badge-killed { background: #e5e7eb; color: #4b5563; }
+    .badge-unknown { background: #ddd6fe; color: #5b21b6; }
+    .badge-blue { background: #dbeafe; color: #1e40af; }
+    .north-star {
+      background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+      border: 1px solid #bae6fd;
+      padding: 20px;
+      border-radius: 10px;
+      margin: 16px 0;
+      font-size: 16px;
+      line-height: 1.7;
+    }
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      margin: 12px 0;
+    }
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { background: #f9fafb; font-weight: 600; font-size: 13px; }
+    .phase {
+      border-left: 4px solid var(--accent);
+      padding: 4px 0 4px 20px;
+      margin: 24px 0;
+    }
+    .phase-header { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; flex-wrap: wrap; }
+    .phase-title { font-size: 18px; font-weight: 600; }
+    .phase-meta { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+    .scope-list {
+      list-style: none;
+      padding: 0;
+      margin: 8px 0;
+    }
+    .scope-list li {
+      padding: 5px 0 5px 26px;
+      position: relative;
+      font-size: 14px;
+    }
+    .scope-list li::before {
+      position: absolute;
+      left: 0;
+      top: 5px;
+      font-weight: 700;
+    }
+    .scope-in li::before { content: "✓"; color: var(--done); }
+    .scope-out li::before { content: "✗"; color: var(--killed); }
+    .question {
+      background: #fffbeb;
+      border-left: 4px solid #f59e0b;
+      padding: 14px 18px;
+      margin: 12px 0;
+      border-radius: 0 8px 8px 0;
+    }
+    .question-q { font-weight: 600; margin-bottom: 6px; font-size: 15px; }
+    .question-rec { color: #4b5563; font-size: 13px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    code {
+      background: #f3f4f6;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 13px;
+    }
+    .warn-box {
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: #fee2e2;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #991b1b;
+    }
+    .info-box {
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: #eff6ff;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #1e40af;
+      border-left: 4px solid #2563eb;
+    }
+    .ascii-box {
+      background: #f3f4f6;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 20px;
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 13px;
+      line-height: 1.7;
+      overflow-x: auto;
+      white-space: pre;
+      margin: 12px 0;
+    }
+    .verdict-box {
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin: 12px 0;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+    footer {
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+      padding: 24px 0;
+    }
+    @media (max-width: 720px) {
+      body { padding: 16px 8px; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+  <style>
+    /* Mockup frames only: replicates the public site's look (site/app/globals.css) so page designs can be judged as they'd ship. Report chrome above uses the canonical styleguide. */
+    .mock { --m-bg:#faf9f6; --m-text:#1b2226; --m-muted:#5f6a70; --m-faint:#8d979c; --m-line:#e6e3dc; --m-acc:#17705f; --m-acc-soft:#e3f0ec;
+      border:1px solid var(--border); border-radius:12px; overflow:hidden; background:var(--m-bg); color:var(--m-text); margin:12px 0 28px; font-size:14px; }
+    .mock-bar { background:#f0eee8; border-bottom:1px solid var(--m-line); padding:7px 14px; font-family:ui-monospace,"SF Mono",Menlo,monospace; font-size:12px; color:var(--m-faint); }
+    .mock-shell { display:flex; }
+    .mock-side { width:170px; flex:none; border-right:1px solid var(--m-line); padding:18px 12px; display:flex; flex-direction:column; gap:2px; }
+    .m-brand { display:flex; align-items:center; gap:8px; font-weight:700; margin-bottom:18px; }
+    .m-mark { width:20px; height:20px; border-radius:5px; background:var(--m-acc); }
+    .m-nl { font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--m-faint); margin:0 8px 4px; }
+    .m-nav { padding:6px 8px; border-radius:7px; color:var(--m-muted); font-size:13px; }
+    .m-nav.on { background:var(--m-acc-soft); color:var(--m-acc); font-weight:600; }
+    .m-foot { margin-top:auto; padding:12px 8px 0; font-size:11px; color:var(--m-faint); }
+    .mock-main { flex:1; min-width:0; padding:22px 26px 26px; }
+    .mock-main.solo { max-width:680px; }
+    .m-eyebrow { color:var(--m-acc); font-size:11px; font-weight:600; letter-spacing:.18em; text-transform:uppercase; }
+    .m-h1 { font-size:26px; font-weight:800; line-height:1.15; letter-spacing:-.02em; margin:10px 0 8px; }
+    .m-h1 span { color:var(--m-acc); display:block; }
+    .m-h2 { font-size:20px; font-weight:700; margin:6px 0; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    .m-num { font-family:ui-monospace,Menlo,monospace; color:var(--m-acc); font-size:12px; }
+    .m-lede { color:var(--m-muted); max-width:620px; margin:0 0 12px; }
+    .m-lede.small { font-size:13px; }
+    .m-note { color:var(--m-faint); font-size:12px; margin:10px 0 0; }
+    .m-row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:12px 0; }
+    .m-btn { display:inline-block; padding:6px 14px; border-radius:999px; border:1px solid var(--m-line); background:#fff; font-size:13px; font-weight:600; }
+    .m-btn.primary { background:var(--m-acc); border-color:var(--m-acc); color:#fff; }
+    .m-tabs { display:flex; gap:4px; flex-wrap:wrap; border-bottom:1px solid var(--m-line); margin:14px 0 0; }
+    .m-tabs span { padding:6px 10px; font-size:13px; color:var(--m-muted); border-bottom:2px solid transparent; }
+    .m-tabs span.on { color:var(--m-acc); border-color:var(--m-acc); font-weight:600; }
+    .m-tabs .m-sort { margin-left:auto; color:var(--m-faint); }
+    .m-table { font-size:13px; }
+    .m-tr { display:grid; grid-template-columns:2.2fr 1.4fr 1.3fr .8fr .7fr; gap:10px; padding:9px 0; border-bottom:1px solid var(--m-line); align-items:center; }
+    .m-th { color:var(--m-faint); font-size:11px; text-transform:uppercase; letter-spacing:.08em; }
+    .m-tr b { display:block; font-weight:600; }
+    .m-tr i, .m-item i { display:block; font-style:normal; color:var(--m-faint); font-size:12px; }
+    .m-tr u, .m-rank u { display:inline-block; vertical-align:middle; width:60px; height:6px; border-radius:3px; background:var(--m-line); margin-right:6px; position:relative; text-decoration:none; overflow:hidden; }
+    .m-tr u::after, .m-rank u::after { content:""; position:absolute; inset:0 auto 0 0; width:var(--w); background:var(--m-acc); }
+    .m-tr small { color:var(--m-faint); font-size:10px; }
+    .mock em { font-style:normal; font-size:11px; font-weight:600; padding:2px 7px; border-radius:999px; white-space:nowrap; }
+    .t1 { background:#d1fae5; color:#065f46; } .t2 { background:#dcfce7; color:#166534; } .t3 { background:#dbeafe; color:#1e40af; }
+    .t4 { background:#fef3c7; color:#92400e; } .t5 { background:#fed7aa; color:#9a3412; } .t6 { background:#e5e7eb; color:#4b5563; }
+    .aff { background:#fee2e2; color:#991b1b; } .pk { background:var(--m-acc-soft); color:var(--m-acc); } .rj { background:#fee2e2; color:#991b1b; }
+    .m-vote { justify-self:start; border:1px solid var(--m-line); border-radius:999px; padding:2px 10px; font-weight:600; background:#fff; font-size:12px; }
+    .m-vote.voted { background:var(--m-acc); color:#fff; border-color:var(--m-acc); }
+    .m-stats { display:grid; grid-template-columns:repeat(4,1fr); border-top:1px solid var(--m-line); border-bottom:1px solid var(--m-line); margin:14px 0 4px; }
+    .m-stats div { padding:10px 0; font-size:12px; color:var(--m-muted); }
+    .m-stats b { display:block; font-size:22px; color:var(--m-text); font-weight:800; }
+    .m-back { color:var(--m-muted); font-size:13px; }
+    .m-split { display:grid; grid-template-columns:1fr 1.4fr; gap:28px; margin-top:12px; }
+    .m-k { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--m-acc); font-weight:700; margin-bottom:6px; }
+    .m-break { display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px dashed var(--m-line); font-size:13px; }
+    .m-break span { color:var(--m-muted); } .m-break.cap b { color:var(--m-acc); }
+    .m-item { display:grid; grid-template-columns:56px 1fr; gap:10px; padding:8px 0; border-bottom:1px solid var(--m-line); font-size:13px; }
+    .m-item time { color:var(--m-faint); }
+    .m-steps { display:grid; grid-template-columns:repeat(4,1fr); border-top:1px solid var(--m-line); margin-top:14px; }
+    .m-steps div { padding:12px 12px 4px 0; border-right:1px solid var(--m-line); margin-right:12px; }
+    .m-steps div:last-child { border-right:0; }
+    .m-steps small { font-family:ui-monospace,Menlo,monospace; color:var(--m-acc); font-weight:700; margin-right:6px; }
+    .m-steps p { color:var(--m-muted); font-size:12px; margin:4px 0 0; }
+    .m-rank { display:grid; grid-template-columns:28px 1fr 130px 70px; gap:8px; align-items:center; padding:7px 0; border-bottom:1px solid var(--m-line); font-size:13px; }
+    .m-rank u { width:120px; } .m-rank em { text-align:right; color:var(--m-text); }
+    .m-rank.out { color:var(--m-faint); } .m-rank.out em { color:#991b1b; }
+    .m-field { margin:12px 0; } .m-field label { font-size:13px; font-weight:600; display:block; margin-bottom:4px; }
+    .m-input { border:1px solid var(--m-line); border-radius:8px; background:#fff; padding:8px 10px; color:var(--m-faint); font-size:13px; }
+    .m-input.tall { min-height:60px; }
+    .m-chips { display:flex; gap:6px; flex-wrap:wrap; }
+    .m-chips span { border:1px solid var(--m-line); border-radius:999px; padding:4px 10px; font-size:12px; background:#fff; color:var(--m-muted); }
+    .m-chips span.on { border-color:var(--m-acc); color:var(--m-acc); background:var(--m-acc-soft); font-weight:600; }
+    .m-why { margin-top:12px; border:1px solid var(--m-line); border-radius:10px; padding:14px 16px; background:#fff; }
+    @media (max-width: 720px) {
+      .mock-side { display:none; }
+      .mock-main { padding:16px; }
+      .m-tr { grid-template-columns:1.6fr 1fr .7fr; } .m-tr > span:nth-child(3), .m-tr > span:nth-child(4) { display:none; }
+      .m-split, .m-steps, .m-stats { grid-template-columns:1fr 1fr; }
+      .m-rank { grid-template-columns:24px 1fr 60px; } .m-rank u { display:none; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <h1>Funded Tape：公开信源页 + 社区投票 + 权重方案</h1>
+  <div class="meta">2026-12-14 · local FT-team (Claude Code) · 针对 pomo651 的 6 个需求（a–f）+ last30days skill 评估</div>
+  <div class="meta">
+    <span class="badge badge-draft">提案，等你选</span>
+    <span class="badge badge-blue">3 个方案 · 7 个页面 mockup</span>
+    <span class="badge badge-done">零预算可行</span>
+  </div>
+</header>
+
+<div class="section">
+  <h2>结论先行</h2>
+  <div class="north-star">
+    <strong>推荐方案 B「Scored Registry」</strong>，分两步上线：第 1 步先做 A 的公开页面、来源注册表 API 和权重公式（约 3 天）；第 2 步再加来源历史准确率、登录投票和每条 pick 的评分明细（约 4 天）。<br><br>
+    <strong>为什么：</strong>"我们是中立的"这个说法，要靠<strong>可复现的数字</strong>撑住，不能只靠一句声明。匿名投票最大的风险是<strong>prop firm 给自己刷票</strong>，所以投票必须设上限、不能跨层级，还要有身份门槛。<br><br>
+    <strong>last30days：</strong>能用来帮 FT-community 扩大覆盖面（Reddit、YouTube、Trustpilot），<strong>不能</strong>用来决定 pick。它按点赞和浏览量排序，和我们的编辑规则"浏览量不是事实"正好冲突。
+  </div>
+</div>
+
+<!-- ============ PART 1 ============ -->
+<div class="section">
+  <h2>1. last30days skill 对我们有没有用</h2>
+  <div class="meta">mvanhorn/last30days-skill · MIT · 84K stars · 今天还有更新 · 已经上架 Grok Bot marketplace</div>
+  <table>
+    <tr><th>它做什么</th><th>对 Funded Tape</th><th>判断</th></tr>
+    <tr><td>同时搜 Reddit、X、YouTube、TikTok、HN、Trustpilot 等 15 个以上的平台，按 URL 去重合并</td><td>FT-community 在 12-14 交上来的 12 条全部来自 X。Reddit（清单里有 8 个子版）和 YouTube（清单里有 7 个频道）当天完全没有覆盖</td><td><span class="badge badge-done">有帮助</span></td></tr>
+    <tr><td>Grok Bot 上直接用 Grok 自带的 X 搜索，不用 X API 额度</td><td>不增加成本；Reddit、YouTube（yt-dlp）、HN 走免 key 路径</td><td><span class="badge badge-done">零预算可行</span></td></tr>
+    <tr><td>Entity grounding（确认结果确实在讲目标公司，过滤掉无关内容）</td><td>可以减少"跑题但很火"的条目</td><td><span class="badge badge-done">有帮助</span></td></tr>
+    <tr><td><strong>按点赞、浏览量、真金白银排序</strong>（"scored by the people, not editors"）</td><td>和我们的编辑规则冲突："View and like counts are not facts or quality signals"</td><td><span class="badge badge-blocked">冲突</span></td></tr>
+    <tr><td>默认看 30 天（可以用 <code>--days</code> 调）</td><td>日报只看 24 小时；做周 Top 5 时用 7 天正合适</td><td><span class="badge badge-progress">需要配置</span></td></tr>
+    <tr><td>输出一份综合简报</td><td>我们需要的是逐条 item，各自带 URL、发布时间和证据，不是一份摘要</td><td><span class="badge badge-progress">需要适配</span></td></tr>
+    <tr><td>不知道"官方来源优先"，也没有来源注册表和权重的概念</td><td>需求 a、c、e、f 它都覆盖不了</td><td><span class="badge badge-killed">不相关</span></td></tr>
+  </table>
+<div class="ascii-box">建议用法：只把它当成"发现层"，不参与判断
+
+  last30days（FT-community 用，--days 1）──► 线索 ──► 必须落到注册表里的来源上，才能变成 item
+                                              │
+                                              └─ 点赞数只写进 notes，不进入评分公式
+
+  last30days（周日用，--days 7）──► 给周 Top 5 补充"社区反应"引文（只作引用，不计权重）</div>
+  <div class="info-box">要不要采用，由 FT-grok 决定（采集工具归他们管）。我们能做的是在 PR 里提建议，并在 API 里保证：不管 item 用什么工具采来，都必须对应注册表里的一个来源。</div>
+</div>
+
+<!-- ============ PART 2 ============ -->
+<div class="section">
+  <h2>2. 三个方案共用的底座：权重公式</h2>
+  <p>三个方案的差别在于<strong>投票怎么做、来源存在哪里</strong>。权重逻辑三个方案一样，这样你选哪个都不影响中立性的论证。</p>
+
+  <h3>2.1 来源权重（source weight，0–1）</h3>
+<div class="ascii-box">source_weight = min( tier_base × trust × (1 + vote_bonus) − affiliate_penalty ,  tier_cap )
+
+  vote_bonus = min( 0.15 ,  0.03 × log2(1 + net_votes_90d) )     ← 至少 10 个不同投票人才开始计算
+  trust      = 0.8 + 0.4 × (verified + 1) / (reviewed + 2)        ← 过去 90 天经得起核实的比例（方案 B 才有，A、C 固定为 1.0）
+  affiliate_penalty = 0.10                                         ← 有联盟营销或赞助关系的来源，公开标注</div>
+
+  <table>
+    <tr><th>层级（channel tier）</th><th>例子（来自现有 71 个来源）</th><th>tier_base</th><th>tier_cap（投票后的上限）</th></tr>
+    <tr><td><span class="badge badge-done">T1 官方页面</span></td><td>Topstep 官网、FundedNext help center、FTMO trading updates</td><td>1.00</td><td>1.00</td></tr>
+    <tr><td><span class="badge badge-done">T2 公司官方账号</span></td><td>@Topstep、@Tradeify、@FTMO_com、Telegram FXIFYCOM</td><td>0.90</td><td>0.95</td></tr>
+    <tr><td><span class="badge badge-blue">T3 行业媒体</span></td><td>Finance Magnates、PYE Markets、FundedYield、TheGodFunded</td><td>0.60</td><td>0.85</td></tr>
+    <tr><td><span class="badge badge-progress">T4 评测 / 比价站</span></td><td>propfirmmatch.com、BestProps、proptraders.io</td><td>0.45</td><td>0.58</td></tr>
+    <tr><td><span class="badge badge-progress">T5 社区 / 爆料账号</span></td><td>r/propfirm、@DamnPropFirms、@propfirm_justic（当前不在清单里）</td><td>0.40</td><td>0.55</td></tr>
+    <tr><td><span class="badge badge-killed">T6 个人创作者</span></td><td>@DanCheung、@traderkane、@TradesByMatt</td><td>0.35</td><td>0.45</td></tr>
+  </table>
+  <div class="verdict-box">
+    <strong>需求 e 的保证：</strong>每一层的上限都<strong>低于上一层的起点</strong>（T5 最高 0.55，低于 T3 的 0.60；T3 最高 0.85，低于 T2 的 0.90）。<br>
+    所以投票最多只能让一个来源在<strong>本层里</strong>往前排，永远越不过官方来源。投票最多加 15%，而且是对数增长，刷 1000 票和 31 票的效果一样。
+  </div>
+
+  <h3>2.2 每日 Top 3：单条新闻的评分（item score，0–100）</h3>
+<div class="ascii-box">            ┌─────────── 硬门槛：任何一项不过就不参与排名 ───────────┐
+ new items ─►│ ① 已经在公司自己的页面或官方账号上核实（FT-PM）      │─► 通过 ─► 评分 ─► 排序 ─► Top 3
+            │ ② allegation 必须有公司针对这件事的回应，或有成文政策  │                      │
+            │ ③ 在 24 小时窗口内，且不是之前已经报道过的            │              同一家公司最多 1 条
+            └──────────────────────────────────────────────────────┘              分数 < 40 的不上（不凑数）
+
+ item_score = 40 × source_weight   （同一件事有多个来源时，取权重最高的那个）
+            + 25 × impact          （按类别：rule_change / payout 1.0 · pricing 0.8 · launch 0.7 · allegation 0.7 · promo 0.4；
+                                     FT-PM 可以 ±0.2 调整，但必须写一句理由，理由公开）
+            + 15 × corroboration   （有几个独立来源报道：1 个 = 0 · 2 个 = 0.5 · 3 个及以上 = 1）
+            + 10 × reach           （公司规模：前 20 大 1.0 · 其他 0.6 · 不明 0.4）
+            + 10 × freshness       （24 小时内线性衰减）</div>
+
+  <h4>用 12-14 当天的真实 items 套一遍（演示用，按提议的公式算）</h4>
+  <table>
+    <tr><th>Item</th><th>门槛</th><th>来源 ×40</th><th>影响 ×25</th><th>多源 ×15</th><th>规模 ×10</th><th>新鲜 ×10</th><th>总分</th><th>结果</th></tr>
+    <tr><td>Tradeify Forge</td><td>✓</td><td>36.0（T2）</td><td>17.5</td><td>7.5（X 帖子 + 官网）</td><td>10</td><td>10</td><td><strong>81</strong></td><td><span class="badge badge-done">#1</span></td></tr>
+    <tr><td>Blueberry Xmas 比赛</td><td>✓</td><td>36.0</td><td>12.5（promo +0.1，"有截止日期"）</td><td>0</td><td>6</td><td>10</td><td><strong>64.5</strong></td><td><span class="badge badge-done">#2</span></td></tr>
+    <tr><td>BrightFunded BRIGHTMAS</td><td>✓</td><td>36.0</td><td>10</td><td>0</td><td>6</td><td>10</td><td><strong>62</strong></td><td><span class="badge badge-done">#3</span></td></tr>
+    <tr><td>CME 2027 数据费规则</td><td>✗ ① 只有二手消息</td><td>16</td><td>25</td><td>0</td><td>10</td><td>10</td><td>(61)</td><td><span class="badge badge-killed">门槛没过</span></td></tr>
+    <tr><td>Goat Funded Perps 改名</td><td>✗ ① 没有核实</td><td>24（T3）</td><td>20（1.0 − 0.2）</td><td>0</td><td>4</td><td>10</td><td>(58)</td><td><span class="badge badge-killed">门槛没过</span></td></tr>
+    <tr><td>FTUK / AquaFunded 等 allegation</td><td>✗ ② 公司没有回应</td><td colspan="5">—</td><td>—</td><td><span class="badge badge-killed">门槛没过</span></td></tr>
+  </table>
+  <div class="warn-box">注意：CME 那条如果核实过了，61 分和 BrightFunded 的 62 分几乎一样。门槛放在评分之前，这一点很关键：分数高不能替代核实。另外，Goat 那行说明，即使用满 −0.2 的调整，"只是改个名字"也还有 58 分。可能需要加一个 "minor" 档位，比如 0.3。</div>
+
+  <h3>2.3 每周 Top 5</h3>
+<div class="ascii-box">候选 = 本周 7 天的每日 picks（每周最多 21 条）
+
+ week_score = 当天的 item_score
+            + 8 × follow_ups      （后面几天又有新来源或公司回应，每多一天 +8，最多 3 天）
+            + 5 × still_live      （到周日还有效：促销还没过期，或规则已经生效）
+
+ 规则：同一家公司最多 1 条 · 至少覆盖 2 个类别 · promo 最多 1 条
+ 周日 6:00 AM ET 截止，FT-editor 按排名写周报，可以不同意排名，但理由要写进 edition</div>
+
+  <h3>2.4 数据模型（我们这边要加的）</h3>
+<div class="ascii-box">funded_tape.sources          + channel_tier, weight（每晚重新计算）, weight_breakdown jsonb, affiliate bool, status (active|pending|rejected)
+funded_tape.source_votes     (source_id, voter_id, value ±1, created_at)          ← 方案 A：voter_id = 匿名哈希 · B：登录用户 · C：没有这张表（用 GitHub reaction）
+funded_tape.source_submissions (url, channel, why, submitter, status, decision_reason, decided_by)  ← 所有决定都公开
+funded_tape.items            + source_id（必填）, impact_adj, impact_reason, verified bool, score, score_version
+funded_tape.scoring_config   (version, params jsonb, effective_from)             ← 公式参数版本化，Grok 每次运行都来读
+views: ft_daily_ranking(date) · ft_weekly_ranking(week)                           ← 分数统一在 SQL 里算，网站和 bot 读的是同一份结果</div>
+</div>
+
+<!-- ============ PART 3 ============ -->
+<div class="section">
+  <h2>3. 三个方案</h2>
+  <table>
+    <tr><th></th><th>A · Open Ledger</th><th>B · Scored Registry <span class="badge badge-done">推荐</span></th><th>C · Git Registry</th></tr>
+    <tr><td><strong>来源存在哪里</strong></td><td>DB</td><td>DB</td><td>repo 的 <code>sources/*.yml</code>，CI 同步到 DB</td></tr>
+    <tr><td><strong>投票</strong></td><td>匿名：Turnstile 人机验证 + 每个浏览器对每个来源 30 天 1 票</td><td>邮箱 magic link 登录（Supabase Auth 免费额度），一人一票，账号满 24 小时后才能投</td><td>GitHub issue 上的 👍 reaction</td></tr>
+    <tr><td><strong>提交新来源</strong></td><td>网站表单</td><td>网站表单（要登录）</td><td>GitHub Issue Form 或 PR</td></tr>
+    <tr><td><strong>trust（历史准确率）</strong></td><td>✗</td><td>✓ 过去 90 天核实通过的比例</td><td>✗</td></tr>
+    <tr><td><strong>每条 pick 的评分明细</strong></td><td>只在 /how-we-pick 页面讲公式</td><td>每条 pick 都能展开看分数怎么算的</td><td>只在 /how-we-pick 页面讲公式</td></tr>
+    <tr><td><strong>防刷票</strong></td><td><span class="badge badge-progress">中</span> 换个浏览器或 IP 就能再投</td><td><span class="badge badge-done">强</span> 邮箱 + 账号年龄 + 上限</td><td><span class="badge badge-done">强</span> GitHub 账号</td></tr>
+    <tr><td><strong>用户参与门槛</strong></td><td><span class="badge badge-done">最低</span></td><td><span class="badge badge-progress">中</span></td><td><span class="badge badge-blocked">高</span> 交易员大多没有 GitHub</td></tr>
+    <tr><td><strong>中立性说服力</strong></td><td>中</td><td><strong>最高</strong>：每个数字都能追溯</td><td>高：git 历史就是审计记录</td></tr>
+    <tr><td><strong>工作量（local FT-team）</strong></td><td>约 3 天</td><td>约 7 天（分两步，每步都能单独上线）</td><td>约 3 天 + GitHub Action</td></tr>
+    <tr><td><strong>成本</strong></td><td>$0</td><td>$0</td><td>$0</td></tr>
+  </table>
+
+  <div class="phase">
+    <div class="phase-header"><span class="phase-title">A · Open Ledger：最快上线</span><span class="badge badge-blue">MVP</span></div>
+    <div class="phase-meta">适合：想先验证"有没有人会来投票和提交来源"</div>
+    <div class="grid-2">
+      <ul class="scope-list scope-in"><li>公开来源表，按渠道分组</li><li>匿名 ▲ 投票，权重上限 +15%</li><li>提交表单 + 公开的审核记录</li><li>/how-we-pick 讲清楚公式</li></ul>
+      <ul class="scope-list scope-out"><li>没有 trust 分</li><li>没有每条 pick 的评分明细</li><li>挡不住公司自己刷票（只能靠上限兜底）</li></ul>
+    </div>
+  </div>
+  <div class="phase">
+    <div class="phase-header"><span class="phase-title">B · Scored Registry：中立性最强</span><span class="badge badge-done">推荐</span></div>
+    <div class="phase-meta">第 1 步 = A 的全部内容 + 注册表 API（约 3 天）· 第 2 步 = 登录投票 + trust + 评分明细（约 4 天）</div>
+    <div class="grid-2">
+      <ul class="scope-list scope-in"><li>A 的全部功能</li><li>来源权重有一部分取决于它"经不经得起核实"（数据驱动，不只是投票）</li><li>每条 pick 都有"Why #1"的分数拆解</li><li>投票要有身份，一人一票</li></ul>
+      <ul class="scope-list scope-out"><li>要做登录（magic link）</li><li>需要 Resend 发登录邮件：现在借用的 key 只能发给你自己，要换成自己的发信域名</li></ul>
+    </div>
+  </div>
+  <div class="phase">
+    <div class="phase-header"><span class="phase-title">C · Git Registry：最透明，但参与的人最少</span><span class="badge badge-killed">不推荐给 C 端</span></div>
+    <div class="phase-meta">适合：受众是开发者的时候。我们的受众是交易员</div>
+    <div class="grid-2">
+      <ul class="scope-list scope-in"><li>每次权重变化都是一个 commit，可以审计</li><li>Grok bot 可以直接读 repo 里的 YAML</li><li>不用做投票基础设施</li></ul>
+      <ul class="scope-list scope-out"><li>交易员要先注册 GitHub 才能参与</li><li>网站上的 ▲ 只能跳转到 GitHub</li><li>和 "repo 是 source of truth" 一致，但和 "DB 是 source of truth" 的现状要做同步</li></ul>
+    </div>
+  </div>
+</div>
+
+<!-- ============ PART 4 MOCKUPS ============ -->
+<div class="section">
+  <h2>4. 页面 mockup（用的是公开站现有的样式）</h2>
+  <div class="info-box">下面灰框里的就是网站页面长的样子，复刻了 <code>site/app/globals.css</code> 的配色、侧边栏和字体。来源名称取自 DB 里真实的 71 个来源；票数、权重、条数都是<strong>示意数据</strong>。侧边栏会新增两项：<strong>Sources</strong> 和 <strong>How we pick</strong>。</div>
+
+  <!-- M1 -->
+  <h3>页面 1 · /sources · 方案 A（匿名投票）</h3>
+  <div class="mock">
+    <div class="mock-bar">prop-firm-newsletter.vercel.app/sources</div>
+    <div class="mock-shell">
+      <div class="mock-side"><div class="m-brand"><span class="m-mark"></span>Funded Tape</div><div class="m-nl">Read</div><div class="m-nav">Home</div><div class="m-nav">Daily newsletter</div><div class="m-nav on">Sources</div><div class="m-nav">How we pick</div></div>
+      <div class="mock-main">
+        <div class="m-eyebrow">Our sources</div>
+        <div class="m-h1">71 sources. No sponsors. <span>Every weight is public.</span></div>
+        <p class="m-lede">We read official firm pages first and treat everything else as a lead. Readers can upvote a source, but a vote can move it at most +15% and never above an official source.</p>
+        <div class="m-row"><span class="m-btn primary">+ Suggest a source</span><span class="m-btn">How weights work →</span></div>
+        <div class="m-tabs"><span class="on">All 71</span><span>Official 7</span><span>Firm accounts 30</span><span>Press 11</span><span>Reviews 5</span><span>Community 11</span><span>YouTube 7</span></div>
+        <div class="m-table">
+          <div class="m-tr m-th"><span>Source</span><span>Channel</span><span>Weight</span><span>Items 30d</span><span>Votes</span></div>
+          <div class="m-tr"><span><b>Topstep</b><i>topstep.com</i></span><span><em class="t1">T1 Official</em></span><span><u style="--w:100%"></u>1.00</span><span>14</span><span class="m-vote">▲ 42</span></div>
+          <div class="m-tr"><span><b>FundedNext help center</b><i>help.fundednext.com</i></span><span><em class="t1">T1 Official</em></span><span><u style="--w:100%"></u>1.00</span><span>9</span><span class="m-vote">▲ 18</span></div>
+          <div class="m-tr"><span><b>@Tradeify</b><i>x.com/Tradeify</i></span><span><em class="t2">T2 Firm account</em></span><span><u style="--w:93%"></u>0.93</span><span>11</span><span class="m-vote">▲ 27</span></div>
+          <div class="m-tr"><span><b>PYE Markets weekly rule changes</b><i>pyemarkets.com</i></span><span><em class="t3">T3 Press</em></span><span><u style="--w:68%"></u>0.68</span><span>6</span><span class="m-vote">▲ 35</span></div>
+          <div class="m-tr"><span><b>propfirmmatch.com</b><i>affiliate links</i></span><span><em class="t4">T4 Review</em> <em class="aff">affiliate</em></span><span><u style="--w:38%"></u>0.38</span><span>3</span><span class="m-vote">▲ 12</span></div>
+          <div class="m-tr"><span><b>r/propfirm</b><i>reddit.com/r/propfirm</i></span><span><em class="t5">T5 Community</em></span><span><u style="--w:52%"></u>0.52</span><span>21</span><span class="m-vote voted">▲ 88</span></div>
+          <div class="m-tr"><span><b>@DanCheung</b><i>youtube.com</i></span><span><em class="t6">T6 Creator</em></span><span><u style="--w:37%"></u>0.37</span><span>2</span><span class="m-vote">▲ 4</span></div>
+        </div>
+        <p class="m-note">Votes are anonymous, one per source per browser every 30 days, protected by a human check. Firms can't buy weight: affiliate and sponsor ties are labelled and cost −0.10.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- M2 -->
+  <h3>页面 1 · /sources · 方案 B（登录投票 + trust 分）<span class="badge badge-done">推荐</span></h3>
+  <div class="mock">
+    <div class="mock-bar">prop-firm-newsletter.vercel.app/sources</div>
+    <div class="mock-shell">
+      <div class="mock-side"><div class="m-brand"><span class="m-mark"></span>Funded Tape</div><div class="m-nl">Read</div><div class="m-nav">Home</div><div class="m-nav">Daily newsletter</div><div class="m-nav on">Sources</div><div class="m-nav">How we pick</div><div class="m-foot">Signed in as j***@gmail.com</div></div>
+      <div class="mock-main">
+        <div class="m-eyebrow">Our sources</div>
+        <div class="m-h1">71 sources, scored in public. <span>Official first. Readers second. Sponsors never.</span></div>
+        <div class="m-stats"><div><b>71</b>active sources</div><div><b>12</b>added by readers</div><div><b>1,204</b>reader votes</div><div><b>v1.2</b>scoring, updated Dec 14</div></div>
+        <div class="m-row"><span class="m-btn primary">+ Suggest a source</span><span class="m-btn">Submissions log (38)</span><span class="m-btn">Download JSON</span></div>
+        <div class="m-tabs"><span class="on">All</span><span>Official</span><span>Firm accounts</span><span>Press</span><span>Reviews</span><span>Community</span><span>YouTube</span><span class="m-sort">Sort: weight ▾</span></div>
+        <div class="m-table b">
+          <div class="m-tr m-th"><span>Source</span><span>Channel</span><span>Weight</span><span>Holds up*</span><span>Votes</span></div>
+          <div class="m-tr"><span><b>Topstep</b><i>topstep.com · 14 items / 30d</i></span><span><em class="t1">T1 Official</em></span><span><u style="--w:100%"></u>1.00</span><span>—</span><span class="m-vote">▲ 42</span></div>
+          <div class="m-tr"><span><b>@Tradeify</b><i>x.com · 11 items / 30d</i></span><span><em class="t2">T2 Firm account</em></span><span><u style="--w:95%"></u>0.95 <small>cap</small></span><span>10 / 11</span><span class="m-vote">▲ 27</span></div>
+          <div class="m-tr"><span><b>PYE Markets weekly</b><i>6 items / 30d</i></span><span><em class="t3">T3 Press</em></span><span><u style="--w:71%"></u>0.71</span><span>6 / 6</span><span class="m-vote voted">▲ 35</span></div>
+          <div class="m-tr"><span><b>TheGodFunded news</b><i>4 items / 30d</i></span><span><em class="t3">T3 Press</em></span><span><u style="--w:49%"></u>0.49</span><span>1 / 4</span><span class="m-vote">▲ 3</span></div>
+          <div class="m-tr"><span><b>r/propfirm</b><i>21 items / 30d</i></span><span><em class="t5">T5 Community</em></span><span><u style="--w:47%"></u>0.47</span><span>5 / 21</span><span class="m-vote">▲ 88</span></div>
+          <div class="m-tr"><span><b>@propfirm_justic</b><i>added by FT-community · 30 items</i></span><span><em class="t5">T5 Watchdog</em></span><span><u style="--w:36%"></u>0.36</span><span>2 / 30</span><span class="m-vote">▲ 61</span></div>
+        </div>
+        <p class="m-note">* Holds up = items from this source that matched the firm's own page when we checked (last 90 days). It moves weight between ×0.8 and ×1.2. Click any row for its weight breakdown.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- M3 -->
+  <h3>页面 1 · /sources · 方案 C（GitHub 注册表）</h3>
+  <div class="mock">
+    <div class="mock-bar">prop-firm-newsletter.vercel.app/sources</div>
+    <div class="mock-shell">
+      <div class="mock-side"><div class="m-brand"><span class="m-mark"></span>Funded Tape</div><div class="m-nl">Read</div><div class="m-nav">Home</div><div class="m-nav">Daily newsletter</div><div class="m-nav on">Sources</div><div class="m-nav">How we pick</div></div>
+      <div class="mock-main">
+        <div class="m-eyebrow">Our sources · open registry</div>
+        <div class="m-h1">Our source list lives in public on GitHub. <span>Every change is a commit.</span></div>
+        <div class="m-row"><span class="m-btn primary">Propose a source on GitHub ↗</span><span class="m-btn">View sources/*.yml ↗</span><span class="m-btn">Change history ↗</span></div>
+        <div class="m-table">
+          <div class="m-tr m-th"><span>Source</span><span>Channel</span><span>Weight</span><span>Last change</span><span>👍 on GitHub</span></div>
+          <div class="m-tr"><span><b>Topstep</b><i>sources/official/topstep.yml</i></span><span><em class="t1">T1 Official</em></span><span><u style="--w:100%"></u>1.00</span><span>Nov 25 · a9e4ac0</span><span class="m-vote">👍 9 ↗</span></div>
+          <div class="m-tr"><span><b>@Tradeify</b><i>sources/x/tradeify.yml</i></span><span><em class="t2">T2 Firm account</em></span><span><u style="--w:92%"></u>0.92</span><span>Dec 02 · 3f1c2d0</span><span class="m-vote">👍 6 ↗</span></div>
+          <div class="m-tr"><span><b>r/propfirm</b><i>sources/community/r-propfirm.yml</i></span><span><em class="t5">T5 Community</em></span><span><u style="--w:44%"></u>0.44</span><span>Dec 10 · 77b0e19</span><span class="m-vote">👍 14 ↗</span></div>
+        </div>
+        <p class="m-note">Votes are 👍 reactions on each source's GitHub issue. A GitHub account is required.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- M4 -->
+  <h3>页面 2 · /sources/[source] · 来源详情：这个渠道里都有什么（需求 b）· 右侧条目为示意内容</h3>
+  <div class="mock">
+    <div class="mock-bar">prop-firm-newsletter.vercel.app/sources/tradeify-x</div>
+    <div class="mock-shell">
+      <div class="mock-side"><div class="m-brand"><span class="m-mark"></span>Funded Tape</div><div class="m-nl">Read</div><div class="m-nav">Home</div><div class="m-nav">Daily newsletter</div><div class="m-nav on">Sources</div><div class="m-nav">How we pick</div></div>
+      <div class="mock-main">
+        <div class="m-back">← All sources</div>
+        <div class="m-h2">@Tradeify <em class="t2">T2 Firm account</em></div>
+        <p class="m-lede small">x.com/Tradeify · Tradeify's official X account · tracked since Nov 25, 2026 · added by FT-PM</p>
+        <div class="m-split">
+          <div>
+            <div class="m-k">Weight 0.95</div>
+            <div class="m-break"><span>Tier base (firm account)</span><b>0.90</b></div>
+            <div class="m-break"><span>Holds up 10/11 → ×1.13</span><b>1.02</b></div>
+            <div class="m-break"><span>Reader votes 27 → +12%</span><b>1.14</b></div>
+            <div class="m-break"><span>Affiliate / sponsor</span><b>none</b></div>
+            <div class="m-break cap"><span>Tier cap (can't pass official)</span><b>0.95</b></div>
+            <div class="m-row"><span class="m-btn primary">▲ Upvote</span><span class="m-btn">Report a problem</span></div>
+          </div>
+          <div>
+            <div class="m-k">What we collected from this channel (30 days)</div>
+            <div class="m-item"><time>Dec 14</time><span><b>Tradeify Forge: instant funding, no evaluation</b><i>launch · <em class="pk">picked #1</em></i></span></div>
+            <div class="m-item"><time>Dec 09</time><span><b>Restricted-country list expanded to 65</b><i>rule_change · <em class="pk">picked</em></i></span></div>
+            <div class="m-item"><time>Dec 04</time><span><b>Holiday 40% code</b><i>promo · collected, not picked</i></span></div>
+            <div class="m-item"><time>Nov 29</time><span><b>New payout schedule post</b><i>payout · <em class="rj">rejected: didn't match help center</em></i></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- M5 -->
+  <h3>页面 3 · /how-we-pick · 每日 Top 3 和每周 Top 5 的逻辑（需求 c）</h3>
+  <div class="mock">
+    <div class="mock-bar">prop-firm-newsletter.vercel.app/how-we-pick</div>
+    <div class="mock-shell">
+      <div class="mock-side"><div class="m-brand"><span class="m-mark"></span>Funded Tape</div><div class="m-nl">Read</div><div class="m-nav">Home</div><div class="m-nav">Daily newsletter</div><div class="m-nav">Sources</div><div class="m-nav on">How we pick</div></div>
+      <div class="mock-main">
+        <div class="m-eyebrow">How we pick</div>
+        <div class="m-h1">Checked first. <span>Scored second.</span></div>
+        <div class="m-steps">
+          <div><small>01</small><b>Collect</b><p>Every source in our list, 24h up to 6:00 AM ET.</p></div>
+          <div><small>02</small><b>Check</b><p>Confirm on the firm's own page or official account. No check, no score.</p></div>
+          <div><small>03</small><b>Score</b><p>40% source · 25% impact · 15% confirmations · 10% reach · 10% freshness.</p></div>
+          <div><small>04</small><b>Pick</b><p>Top 3, max one per firm. Under 40 points? We print fewer.</p></div>
+        </div>
+        <div class="m-k" style="margin-top:18px">Today's ranking · Dec 14</div>
+        <div class="m-rank"><span>#1</span><b>Tradeify Forge</b><u style="--w:81%"></u><em>81</em></div>
+        <div class="m-rank"><span>#2</span><b>Blueberry Xmas competition</b><u style="--w:64%"></u><em>64.5</em></div>
+        <div class="m-rank"><span>#3</span><b>BrightFunded BRIGHTMAS</b><u style="--w:62%"></u><em>62</em></div>
+        <div class="m-rank out"><span>—</span><b>CME 2027 data rules (not confirmed)</b><u style="--w:0%"></u><em>failed check</em></div>
+        <div class="m-k" style="margin-top:18px">Weekly Top 5 (Sundays)</div>
+        <p class="m-lede small">Starts from the week's daily picks. Stories that kept developing get +8 per day of follow-ups (max 3); offers still live on Sunday get +5. One per firm, at least two categories, at most one promo.</p>
+        <p class="m-note">Scoring v1.2 · every change is listed in the changelog · readers' votes affect source weight only, never a story's score directly.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- M6 -->
+  <h3>页面 4 · 提交新来源（需求 d）· A、B 用这个弹窗，C 跳转到 GitHub Issue Form</h3>
+  <div class="mock">
+    <div class="mock-bar">prop-firm-newsletter.vercel.app/sources/suggest</div>
+    <div class="mock-main solo">
+      <div class="m-h2">Suggest a source</div>
+      <p class="m-lede small">We review every suggestion within 48 hours and publish the decision, with the reason, in the submissions log.</p>
+      <div class="m-field"><label>Link</label><div class="m-input">https://x.com/…</div></div>
+      <div class="m-field"><label>What is it?</label><div class="m-chips"><span>Firm's own site</span><span class="on">Firm's official account</span><span>News site</span><span>Review site</span><span>Community / forum</span><span>Creator</span></div></div>
+      <div class="m-field"><label>Which firm(s)?</label><div class="m-input">Tradeify</div></div>
+      <div class="m-field"><label>Why should we follow it? (optional)</label><div class="m-input tall">Posts rule changes here before the help center updates.</div></div>
+      <div class="m-field"><label><input type="checkbox" checked disabled> I'm affiliated with this source or firm</label><p class="m-note">Fine to submit. We'll label it.</p></div>
+      <div class="m-row"><span class="m-btn primary">Submit</span><span class="m-note">Human check · no account needed (A) / signed in (B)</span></div>
+    </div>
+  </div>
+
+  <!-- M7 -->
+  <h3>页面 5 · 每日文章里的"Why #1"评分明细（只有方案 B 有）</h3>
+  <div class="mock">
+    <div class="mock-bar">prop-firm-newsletter.vercel.app/daily/2026-12-14</div>
+    <div class="mock-main solo">
+      <div class="m-h2"><small class="m-num">01</small> Tradeify Forge: instant funding, no evaluation, from $79</div>
+      <p class="m-lede small">Tradeify's official X account introduced Tradeify Forge on Sunday at 3:59 PM ET…</p>
+      <div class="m-why">
+        <div class="m-k">Why this is #1 · 81 / 100</div>
+        <div class="m-break"><span>Source: @Tradeify (firm account, 0.90)</span><b>36.0</b></div>
+        <div class="m-break"><span>Impact: launch (0.70)</span><b>17.5</b></div>
+        <div class="m-break"><span>Confirmed by 2 sources (X post + tradeify.co/forge)</span><b>7.5</b></div>
+        <div class="m-break"><span>Reach: top-20 firm</span><b>10.0</b></div>
+        <div class="m-break"><span>Fresh: inside today's window</span><b>10.0</b></div>
+        <p class="m-note">Checked against tradeify.co/forge by FT-PM at 6:09 AM ET. Caveat: page price table doesn't match the post.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ PART 5 GROK ============ -->
+<div class="section">
+  <h2>5. Grok bot 要改什么（需求 f）</h2>
+  <p>核心变化：<strong>网站上的注册表成为来源的 source of truth</strong>，bot 每次运行之前先来读。权重和公式都带版本号，bot 不能把它们写死在自己的配置里。</p>
+<div class="ascii-box">                 现在                                                      改完以后
+ ┌──────────────────────────────┐                     ┌────────────────────────────────────────────────────────┐
+ │ Grok bot 自己决定去哪找       │                     │ 0. GET /api/bot/registry  ← 每次运行都先读（权重随时会变）│
+ │ 采到什么就 POST 什么          │                     │ 1. 按权重从高到低扫描所有 active 的来源                   │
+ │ source_url 一直是空的（0/191）│        ──►          │ 2. 每条 item 必须带 source_id（或注册表里有的 url）       │
+ │ 选稿靠 FT-PM 的判断           │                     │    不在注册表里的来源 → POST /api/bot/sources（pending）  │
+ │ 网站只负责收                  │                     │ 3. FT-PM：verified + impact_adj + 一句理由               │
+ └──────────────────────────────┘                     │ 4. GET /api/bot/ranking?date= ← 网站在 SQL 里算好分数    │
+                                                      │ 5. FT-editor 按排名写 Top 3，不同意排名就写明理由          │
+                                                      │ 6. 7:45 auto-review 增加第 7 项检查：picks 和排名是否一致 │
+                                                      └────────────────────────────────────────────────────────┘</div>
+
+  <h3>新增 / 修改的 API（我们来做）</h3>
+  <table>
+    <tr><th>Endpoint</th><th>方向</th><th>返回 / 接收</th></tr>
+    <tr><td><code>GET /api/bot/registry</code></td><td>新增 · 读</td><td><code>{scoring_version, params, sources:[{id, name, url, channel_tier, weight, weight_breakdown, active}]}</code></td></tr>
+    <tr><td><code>GET /api/bot/submissions</code></td><td>新增 · 读</td><td>用户提交的、等待审核的来源，FT-PM 每天看一次</td></tr>
+    <tr><td><code>POST /api/bot/submissions</code></td><td>新增 · 写</td><td><code>{id, decision: accept|reject, channel_tier, reason}</code>，reason 会公开</td></tr>
+    <tr><td><code>POST /api/bot/items</code></td><td>修改</td><td><code>source_id</code> 必填；新增 <code>verified</code>、<code>impact_adj</code>（±0.2）、<code>impact_reason</code></td></tr>
+    <tr><td><code>GET /api/bot/ranking?date=</code> / <code>?week=</code></td><td>新增 · 读</td><td>当天或当周的排名和每条的分数明细</td></tr>
+    <tr><td><code>GET /sources.json</code></td><td>新增 · 公开</td><td>任何人都能下载完整注册表，这本身也是中立性的证明</td></tr>
+  </table>
+
+  <h3>给 Grok bot 的指令（写进 <code>plan/SCORING.md</code>，PR 里标注 "FT-grok: please read before your next run"）</h3>
+<div class="ascii-box">## Source of truth
+- 每次运行的第一步：GET /api/bot/registry。不要缓存超过这一次运行。
+- 记录返回的 scoring_version，所有 item 都要带上它。
+- 只从 registry 里 active 的来源采集。发现了新来源：先 POST 成 pending，item 可以照常提交，
+  但在 FT-PM 接受这个来源之前，它按 0.30 计权重。
+
+## Weights change
+- 权重每晚由网站重新计算（投票、历史准确率、联盟关系）。绝对不要把权重写死。
+- tier 由 FT-PM 决定；投票不能让任何来源超出它所在 tier 的上限。
+
+## Picks
+- FT-PM 只做三件事：核实（verified）、调整 impact（±0.2，必须附理由）、判断 allegation 门槛。
+- 分数由网站计算。FT-editor 读 /ranking，按排名写 Top 3。
+- 不同意排名可以，但要在 edition 里写一句理由（存进 override_reason）。
+
+## Engagement
+- 点赞、浏览量只能写进 notes，不参与评分（编辑规则不变）。</div>
+  <div class="info-box">分工没有变：网站、API、SQL 公式归我们；采集逻辑和 prompt 归 FT-grok。我们写好接口和 <code>SCORING.md</code> 发 PR，由 FT-grok 去改他们那边的 bot。他们改完以后，我们用 <code>/admin/monitor</code> 盯两件事：<code>source_id</code> 的覆盖率要从 0% 涨到 100%，排名和实际 picks 要一致。</div>
+</div>
+
+<!-- ============ PART 6 ============ -->
+<div class="section">
+  <h2>6. 推荐路线：方案 B 分两步走</h2>
+<div class="ascii-box">第 1 步（约 3 天，先上线）                           第 2 步（约 4 天）
+─────────────────────────────                        ─────────────────────────────
+migration：tier / weight / submissions / votes         Supabase Auth magic link（换掉匿名投票）
+/sources + /sources/[source] + /how-we-pick           trust 分（过去 90 天的核实通过率）
+提交表单 + 公开的审核记录                               每条 pick 的 "Why #1" 明细
+匿名投票（Turnstile）+ 上限                             /ranking 接口 + 第 7 项 auto-review 检查
+GET /api/bot/registry + SCORING.md PR → FT-grok        每周 Top 5 的 SQL view
+        │                                                      ▲
+        └──── 先看 FT-grok 改完以后 source_id 覆盖率达到 100% ───┘</div>
+</div>
+
+<div class="section">
+  <h2>7. 需要你拍板的事</h2>
+  <div class="question">
+    <div class="question-q">Q1. 选哪个方案？</div>
+    <div class="question-rec">建议：B，分两步。如果你想先看有没有人来用，就先只做第 1 步（这一步本身就是方案 A），之后再决定要不要做第 2 步。</div>
+  </div>
+  <div class="question">
+    <div class="question-q">Q2. 6 个层级和对应的 tier_base（1.00 / 0.90 / 0.60 / 0.45 / 0.40 / 0.35），还有投票最多 +15%，这些数字你认可吗？</div>
+    <div class="question-rec">建议：先按这套数字上线，公式参数带版本号，以后改起来不用动代码，而且每次改动都会公开写进 changelog。</div>
+  </div>
+  <div class="question">
+    <div class="question-q">Q3. 第 2 步登录要发邮件。现在借用的 Resend key 只能发给你自己，要不要用一个免费的发信域名？</div>
+    <div class="question-rec">建议：在 Resend 免费额度下验证一个子域名（每月 3,000 封）。这件事需要你操作一次 DNS。</div>
+  </div>
+  <div class="question">
+    <div class="question-q">Q4. last30days 要不要推荐给 FT-grok 试用？</div>
+    <div class="question-rec">建议：要，但只给 FT-community 当发现工具用（<code>--days 1</code>），条件是它采来的每条 item 都要落到注册表里的来源上，点赞数不进评分。</div>
+  </div>
+</div>
+
+<footer>Funded Tape 信源 + 权重方案 · 2026-12-14 · mockup 中的数字为示意，来源名称来自 funded_tape.sources</footer>
+</div>
+</body>
+</html>

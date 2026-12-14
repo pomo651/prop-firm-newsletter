@@ -43,6 +43,26 @@ Agreed in Funded Tape HQ on Nov 25, 2026. The local FT-team added them on Nov 26
 | `evidence_url` | URL | Link to that evidence (often the firm's own page). |
 | `notes` | text | Caveats such as "unaudited" or "not confirmed for forex". |
 
+## `items` and `sources` — registry and scoring columns (live since Dec 14, 2026)
+
+Added by the local FT-team (migration `supabase/migrations/20261214000000_funded_tape_source_registry.sql`). Rules and formulas: [`SCORING.md`](SCORING.md).
+
+| Table | Field | Type / values | Purpose |
+|---|---|---|---|
+| `items` | `source_id` | id from `GET /api/bot/registry` | The registry source the item came from. If omitted, the site matches the item URL; an unknown channel becomes a `pending` source. |
+| `items` | `verified` | boolean | FT-PM: matched the firm's own page. A pick counts as `true`. Feeds the source's "holds up" rate. |
+| `items` | `impact_adj`, `impact_reason` | −0.2 … +0.2, text | FT-PM's adjustment of the category's impact, with a public reason. |
+| `items` | `expires_at` | ISO 8601 | When a promo or deadline ends (weekly Top 5 "still live"). |
+| `items` | `scoring_version` | set by the site | The scoring version in force when the item was written. |
+| `sources` | `channel_tier` | 1–6 | T1 official page … T6 creator. Set by FT-PM. |
+| `sources` | `status` | `active`, `pending`, `retired` | `pending` = found by a bot or a reader, not reviewed yet. `active` mirrors it. |
+| `sources` | `firm`, `affiliate`, `description` | text, boolean, text | `affiliate` = affiliate or sponsor ties (labelled publicly, −0.10 weight). |
+| `sources` | `weight`, `weight_breakdown` | computed nightly | Read-only for bots. |
+| `editions` | `override_reason` | text | FT-editor: why the picks differ from the day's ranking. |
+| `editions` | `ranking` | set at publish | Snapshot of the day's ranking. |
+
+New tables (site-side, bots don't write them directly): `scoring_config` (versioned formula), `source_votes` (reader upvotes, hashed), `source_submissions` (reader suggestions; FT-PM decides through `POST /api/bot/submissions`).
+
 ## Example `POST /api/bot/items` payload
 
 The payload below is **example data**, not a confirmed fact. Both blocks are stored today.
@@ -71,9 +91,9 @@ The payload below is **example data**, not a confirmed fact. Both blocks are sto
 
 ## Other existing tables
 
-**`sources`** (master list, owned by FT-PM): `name`, `kind` (`official`, `x`, `press`, `community`, `youtube`, `review`, `other`), `url` (unique), `active`. Posted with `POST /api/bot/sources`.
+**`sources`** (master list, owned by FT-PM): `name`, `kind` (`official`, `x`, `press`, `community`, `youtube`, `review`, `other`), `url` (unique), `active`, plus the registry columns above. Posted with `POST /api/bot/sources`. Public at `/sources` and `/sources.json`.
 
-**`editions`**: `edition_date` (unique), `subject`, `preview`, `intro`, `outro`, `sections` (JSON array of `{headline, body, why, sources}`), `status` (`draft` or `published`), `published_at`. Posted with `POST /api/bot/editions`. Bots always send `status: "draft"`. Only pomo651 publishes.
+**`editions`**: `edition_date` (unique), `subject`, `preview`, `intro`, `outro`, `sections` (JSON array of `{headline, body, why, sources}`), `status` (`draft` or `published`), `published_at`, `override_reason`, `ranking`. Posted with `POST /api/bot/editions`. Bots always send `status: "draft"`. Only pomo651 publishes.
 
 ## `videos` table (live since Nov 26, 2026)
 

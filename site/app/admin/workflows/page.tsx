@@ -8,9 +8,9 @@ export const metadata = { title: "Workflows" };
 // When one of those changes, update this page in the same PR.
 
 const DAY = [
-  { t: "by 6:00", e: "5:00", who: "FT-sources · FT-community", what: "Post every item as new. Final sweep." },
-  { t: "by 6:45", e: "5:45", who: "FT-PM", what: "Fact-check on the firm's own page. Mark ~3 picks." },
-  { t: "by 7:15", e: "6:15", who: "FT-editor", what: "Post the edition as draft." },
+  { t: "by 6:00", e: "5:00", who: "FT-sources · FT-community", what: "Read /api/bot/registry first. Post every item as new, from registry sources." },
+  { t: "by 6:45", e: "5:45", who: "FT-PM", what: "Fact-check on the firm's own page (verified). Mark ~3 picks. Review pending sources." },
+  { t: "by 7:15", e: "6:15", who: "FT-editor", what: "Read /api/bot/ranking. Post the Top 3 as draft (override_reason if not)." },
   { t: "7:45", e: "6:45", who: "Auto-review", what: "Publish if every check passes, else hold + email pomo651." },
   { t: "8:00–8:45", e: "7:00–7:45", who: "FT-video → pomo651", what: "Build the Short. Upload only after approval." },
 ];
@@ -97,7 +97,7 @@ export default async function Workflows() {
 
       <div className="ft-2">
         <div className="bz-card">
-          <h2>5 · Auto-review: the 6 checks</h2>
+          <h2>5 · Auto-review: the 7 checks</h2>
           <ol className="ft-list">
             <li>A draft exists for today&apos;s New York date.</li>
             <li>It has a subject and at least one section.</li>
@@ -105,6 +105,7 @@ export default async function Workflows() {
             <li>Each section cites at least one <b>picked</b> item (same <C>url</C>).</li>
             <li>A picked allegation has evidence <C>official</C> or <C>firm_x_post</C>.</li>
             <li>No placeholders: TBD, TODO, XXX, lorem ipsum, [name…].</li>
+            <li>Each section&apos;s pick is in the day&apos;s Top 3 by score, or the edition has an <C>override_reason</C>. <b>Warning only</b> until <C>enforce_ranking</C> is turned on in <C>scoring_config</C>.</li>
           </ol>
           <div className="bz-small">Runs once at 7:45 AM ET (pg_cron 11:45 + 12:45 UTC, acts only in the 7 AM NY hour). Shorts are never auto-approved.</div>
         </div>

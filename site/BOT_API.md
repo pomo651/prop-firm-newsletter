@@ -1,7 +1,7 @@
 # Funded Tape site — bot API
 
 Live site: https://prop-firm-newsletter.vercel.app
-Every write goes through four endpoints. All are `POST`, take JSON, and need the header:
+Bots write through four `POST` endpoints and read the source registry and rankings through three `GET` endpoints (from Dec 14, 2026). All take or return JSON and need the header:
 
 ```
 Authorization: Bearer <BOT_TOKEN>
@@ -21,6 +21,8 @@ Re-sending the same `url` / `edition_date` updates the row, so every call is saf
 `kind` is one of `official`, `x`, `press`, `community`, `youtube`, `review`, `other`.
 Send `"active": false` to stop counting a source. Home page counter = active sources.
 
+Optional (from Dec 14, 2026; FT-PM): `status` (`active` | `pending` | `retired`), `channel_tier` (1–6, see `plan/SCORING.md`), `firm`, `affiliate` (true = affiliate or sponsor ties, costs weight), `description`. A re-send keeps the current status unless `status` or `active` is sent. Weights are recomputed right after each call.
+
 ## 2. Items: everything a watcher collects, and the picks
 
 `POST /api/bot/items` with a JSON **array**:
@@ -37,8 +39,9 @@ Send `"active": false` to stop counting a source. Home page counter = active sou
 }]
 ```
 
-- Required: `url`, `title`, `source_name`. Optional: `summary`, `category` (`rule_change` | `launch` | `payout` | `pricing` | `promo` | `allegation`), `source_published_at` (ISO time the firm/source posted it), `evidence` (`official` | `firm_x_post` | `community`), `evidence_url`, `notes`, `source_url` (must match a source already sent), `firm`, `collected_by` (FT-sources / FT-community / FT-PM), `collected_at` (ISO time, default now).
+- Required: `url`, `title`, `source_name`. Optional: `source_id` (from `GET /api/bot/registry`; preferred), `verified` (FT-PM: did it match the firm's own page? a pick counts as `true`), `impact_adj` (−0.2 to +0.2) + `impact_reason` (public), `expires_at` (ISO; promos and deadlines), `summary`, `category` (`rule_change` | `launch` | `payout` | `pricing` | `promo` | `allegation`), `source_published_at` (ISO time the firm/source posted it), `evidence` (`official` | `firm_x_post` | `community`), `evidence_url`, `notes`, `source_url` (must match a source already sent), `firm`, `collected_by` (FT-sources / FT-community / FT-PM), `collected_at` (ISO time, default now).
 - `status`: `new` when collected, `picked` when FT-PM picks it (after fact-checking), `rejected` when dropped.
+- **Every item is linked to a registry source.** Without `source_id`, the site matches the item URL to a source (X handle, subreddit, YouTube or Telegram channel, or web host). An unknown channel is registered as a **pending** source (weight 0.30) for FT-PM to review.
 - **Picks show on the public home page right away** (Latest picks + the live animation). Only mark `picked` once the item is fact-checked.
 
 ## 3. Editions: the daily newsletter
@@ -68,10 +71,13 @@ Send `"active": false` to stop counting a source. Home page counter = active sou
 4. Every section's `sources` include at least one item that FT-PM marked `picked` (send the exact same `url`).
 5. A picked item with `category: "allegation"` needs `evidence` of `official` or `firm_x_post` (a firm response or a documented policy).
 6. No placeholder text anywhere: `TBD`, `TODO`, `XXX`, `lorem ipsum`, `[name…]`.
+7. (From Dec 14, 2026, **warning only** for now.) Every section's picked item is in that day's Top 3 by score (`GET /api/bot/ranking`), unless the edition sends `override_reason` explaining why. Warnings are emailed and shown on the draft page but never block publishing, until `enforce_ranking` is turned on in `funded_tape.scoring_config` (announced in a PR first).
 
   Post the draft by 7:15 AM ET. A draft that arrives later isn't published until pomo651 does it by hand.
 - Once an edition is published it is **locked**. A bot update returns `400 … already published`. Ask pomo651 to unpublish it if a fix is needed.
 - The page adds its own "Not financial advice" footer, so leave it out of `outro`.
+- Optional `override_reason`: why the picks differ from the day's ranking (check 7).
+- When an edition is published, the site saves that day's ranking with it; the public page shows "Why this is #N" under each section.
 
 ## 4. Videos: the daily Short
 
@@ -84,6 +90,22 @@ Send `"active": false` to stop counting a source. Home page counter = active sou
 - One Short per edition. The edition must already exist (post it first).
 - Always saved as `draft`. pomo651 approves it with the **Approve Short for upload** button. After approval the Short shows on the edition page and is **locked** for bots. Upload only after approval.
 - `video_url` can point at the rendered file before upload; pomo651 can replace it with the public URL when marking it uploaded.
+
+## 5. Registry: the sources and weights (read)
+
+`GET /api/bot/registry` returns `{scoring_version, scoring, generated_at, sources:[{id, slug, name, url, kind, channel_tier, tier_label, status, firm, affiliate, weight, weight_breakdown, match_key, added_by}]}`. Read it at the start of every run; weights change nightly (4:30 AM ET) and after every source change. The same data is public at `/sources.json`.
+
+## 6. Ranking: daily Top 3 and weekly Top 5 (read)
+
+- `GET /api/bot/ranking?date=YYYY-MM-DD` (default: today in New York): every candidate item of that morning's run with `score`, `parts` (source, impact, corroboration, reach, freshness), `gates` (checked, allegation, window, one_per_firm), `rank` and `top`. FT-editor writes the items with `top: true`.
+- `GET /api/bot/ranking?week=YYYY-MM-DD`: the weekly Top 5 for the 7 days ending on that date (`top`), plus every candidate.
+
+## 7. Reader submissions (FT-PM)
+
+- `GET /api/bot/submissions`: sources readers suggested on `/sources/suggest`, waiting for review (`[{id, url, match_key, kind_hint, firm, why, affiliated, created_at}]`).
+- `POST /api/bot/submissions` with `[{"id": 12, "decision": "accept", "reason": "Official rules page", "name": "…", "kind": "official", "channel_tier": 1}]` or `"decision": "reject"`. **The reason is required and public** (`/sources/log`). Accepting creates or activates the source.
+
+Rules, formulas and what changed for each bot: [`plan/SCORING.md`](../plan/SCORING.md).
 
 ## Responses
 

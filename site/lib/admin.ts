@@ -37,9 +37,10 @@ export type AdminItem = {
 };
 export type AdminSource = {
   id: number; name: string; kind: string; url: string; active: boolean; created_at: string;
+  status?: "active" | "pending"; channel_tier?: number; weight?: number | null; slug?: string;
   items_total: number; items_recent: number; picks_total: number; last_item_at: string | null;
 };
-export type Review = { result: "published" | "held" | "skipped"; reasons: string[]; ran_at: string };
+export type Review = { result: "published" | "held" | "skipped"; reasons: string[]; warnings?: string[]; ran_at: string };
 export type AdminEdition = {
   edition_date: string; subject: string; status: "draft" | "published";
   published_at: string | null; updated_at?: string; section_count: number;

@@ -54,7 +54,87 @@ export type Edition = {
   status: "draft" | "published";
   published_at: string | null;
   video: Video | null;
-  review?: { result: "published" | "held" | "skipped"; reasons: string[]; ran_at: string } | null;
+  ranking?: DailyRanking | null;
+  override_reason?: string | null;
+  review?: { result: "published" | "held" | "skipped"; reasons: string[]; warnings?: string[]; ran_at: string } | null;
 };
 
 export type OwnerAction = "publish" | "unpublish" | "approve_video" | "unapprove_video" | "mark_uploaded";
+
+// ---------- source registry + scoring (supabase/migrations/20261214000000_*) ----------
+
+export type Tier = 1 | 2 | 3 | 4 | 5 | 6;
+export type TierInfo = { label: string; base: number; cap: number };
+
+export type WeightBreakdown = {
+  tier: Tier; tier_label: string; base: number; cap: number; trust: number; held_up: number; reviewed: number;
+  voters: number; vote_bonus: number; affiliate_penalty: number; pending: boolean; uncapped: number; version: string;
+};
+
+export type PublicSource = {
+  id: number; slug: string; name: string; url: string; channel_tier: Tier; status: "active" | "pending";
+  affiliate: boolean; weight: number | null; breakdown: WeightBreakdown | null; added_by: string | null;
+  items_30d: number; picked_30d: number; votes: number;
+};
+
+export type PublicSources = {
+  scoring_version: string;
+  tiers: Record<string, TierInfo>;
+  votes: { window_days: number; min_voters: number; per_doubling: number; max_bonus: number };
+  pending_weight: number;
+  totals: { active: number; pending: number; by_readers: number; votes: number; submissions: number };
+  sources: PublicSource[];
+};
+
+export type SourceDetail = Omit<PublicSource, "items_30d" | "picked_30d"> & {
+  kind: string; tier_label: string; firm: string | null; description: string | null; created_at: string;
+  weight_updated_at: string | null;
+  items: { id: number; url: string; title: string; category: Category | null; status: "new" | "picked" | "rejected";
+           verified: boolean | null; collected_at: string; firm: string | null }[];
+};
+
+export type Submission = {
+  id: number; url: string; status: "pending" | "accepted" | "rejected" | "duplicate"; reason: string | null;
+  decided_by: string | null; decided_at: string | null; created_at: string; source_slug: string | null;
+};
+
+export type ScoreParts = { source: number; impact: number; corroboration: number; reach: number; freshness: number };
+
+export type RankedItem = {
+  id: number; url: string; title: string; firm: string | null; category: Category | null;
+  status: "new" | "picked" | "rejected";
+  source: { id: number | null; name: string | null; tier: Tier | null; weight: number };
+  confirmations: number; score: number; parts: ScoreParts;
+  gates: { checked: boolean; allegation: boolean; window: boolean; one_per_firm: boolean };
+  passed: boolean; rank: number | null; top: boolean; impact_reason: string | null;
+};
+
+export type DailyRanking = {
+  date: string; scoring_version: string; cutoff: string; top_n: number; min_score: number; computed_at: string;
+  items: RankedItem[];
+};
+
+export type WeeklyPick = {
+  rank?: number; id: number; url: string; title: string; firm: string | null; category: Category | null; day: string;
+  day_score: number; follow_ups: number; still_live: boolean; week_score: number;
+};
+
+export type WeeklyRanking = { week_start: string; week_end: string; scoring_version: string; top: WeeklyPick[]; candidates: WeeklyPick[] };
+
+export type ScoringConfig = {
+  tiers: Record<string, TierInfo>;
+  pending_weight: number;
+  votes: { window_days: number; min_voters: number; per_doubling: number; max_bonus: number };
+  trust: { window_days: number; floor: number; span: number };
+  affiliate_penalty: number;
+  item: {
+    weights: ScoreParts; impact: Record<string, number>; impact_adj_max: number;
+    reach: { top_firm: number; other_firm: number; unknown: number };
+    freshness_floor: number; min_score: number; daily_top: number;
+  };
+  weekly: { top: number; follow_up_points: number; follow_up_max_days: number; still_live_points: number; max_promos: number; min_categories: number };
+  top_firms: string[];
+  enforce_ranking: boolean;
+};
+
+export type Registry = { scoring_version: string; scoring: ScoringConfig; generated_at: string; sources: unknown[] };

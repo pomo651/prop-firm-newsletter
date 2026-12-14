@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 const SITE = "https://prop-firm-newsletter.vercel.app";
 
-type Result = { result: "published" | "held" | "skipped"; reasons: string[]; subject: string | null; edition_date: string };
+type Result = { result: "published" | "held" | "skipped"; reasons: string[]; warnings?: string[]; subject: string | null; edition_date: string };
 
 const nyParts = (d: Date) =>
   Object.fromEntries(
@@ -28,6 +28,7 @@ async function notify(r: Result) {
     r.result === "published" ? `The ${r.edition_date} edition passed the auto-review and is live:` : `The ${r.edition_date} edition was NOT published.`,
     r.result === "published" ? `${SITE}/daily/${r.edition_date}` : "",
     ...(r.result === "held" ? ["", "Why:", ...r.reasons.map((x) => `- ${x}`), "", "Fix it with FT-grok, or review and publish it yourself on the draft page (preview link + owner key)."] : []),
+    ...(r.warnings?.length ? ["", "Warnings (not blocking):", ...r.warnings.map((x) => `- ${x}`)] : []),
     "",
     "— Funded Tape auto-publish (local FT-team)",
   ].join("\n");

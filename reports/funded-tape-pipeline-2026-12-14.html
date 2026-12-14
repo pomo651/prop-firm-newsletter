@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Funded Tape Pipeline 解析 — 2026-12-14</title>
+  <style>
+    :root {
+      --bg: #fafaf8;
+      --surface: #ffffff;
+      --text: #1a1a1a;
+      --muted: #6b7280;
+      --accent: #2563eb;
+      --border: #e5e7eb;
+      --done: #059669;
+      --progress: #d97706;
+      --blocked: #dc2626;
+      --killed: #6b7280;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 40px 20px;
+    }
+    .container { max-width: 1100px; margin: 0 auto; }
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 32px;
+      margin-bottom: 24px;
+    }
+    h1 { font-size: 32px; margin-bottom: 4px; letter-spacing: -0.02em; }
+    h2 { font-size: 22px; margin: 28px 0 14px; letter-spacing: -0.01em; }
+    h3 { font-size: 16px; margin: 16px 0 8px; }
+    h4 { font-size: 14px; margin: 12px 0 6px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .meta { color: var(--muted); font-size: 14px; margin-top: 8px; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 16px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+    .badge-draft { background: #fef3c7; color: #92400e; }
+    .badge-done { background: #d1fae5; color: #065f46; }
+    .badge-progress { background: #fed7aa; color: #9a3412; }
+    .badge-blocked { background: #fee2e2; color: #991b1b; }
+    .badge-killed { background: #e5e7eb; color: #4b5563; }
+    .badge-unknown { background: #ddd6fe; color: #5b21b6; }
+    .badge-blue { background: #dbeafe; color: #1e40af; }
+    .north-star {
+      background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+      border: 1px solid #bae6fd;
+      padding: 20px;
+      border-radius: 10px;
+      margin: 16px 0;
+      font-size: 16px;
+      line-height: 1.7;
+    }
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      margin: 12px 0;
+    }
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { background: #f9fafb; font-weight: 600; font-size: 13px; }
+    .phase {
+      border-left: 4px solid var(--accent);
+      padding: 4px 0 4px 20px;
+      margin: 24px 0;
+    }
+    .phase-header { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; flex-wrap: wrap; }
+    .phase-title { font-size: 18px; font-weight: 600; }
+    .phase-meta { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+    .scope-list {
+      list-style: none;
+      padding: 0;
+      margin: 8px 0;
+    }
+    .scope-list li {
+      padding: 5px 0 5px 26px;
+      position: relative;
+      font-size: 14px;
+    }
+    .scope-list li::before {
+      position: absolute;
+      left: 0;
+      top: 5px;
+      font-weight: 700;
+    }
+    .scope-in li::before { content: "✓"; color: var(--done); }
+    .scope-out li::before { content: "✗"; color: var(--killed); }
+    .question {
+      background: #fffbeb;
+      border-left: 4px solid #f59e0b;
+      padding: 14px 18px;
+      margin: 12px 0;
+      border-radius: 0 8px 8px 0;
+    }
+    .question-q { font-weight: 600; margin-bottom: 6px; font-size: 15px; }
+    .question-rec { color: #4b5563; font-size: 13px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    code {
+      background: #f3f4f6;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 13px;
+    }
+    .warn-box {
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: #fee2e2;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #991b1b;
+    }
+    .info-box {
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: #eff6ff;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #1e40af;
+      border-left: 4px solid #2563eb;
+    }
+    .ascii-box {
+      background: #f3f4f6;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 20px;
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 13px;
+      line-height: 1.7;
+      overflow-x: auto;
+      white-space: pre;
+      margin: 12px 0;
+    }
+    .verdict-box {
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin: 12px 0;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+    footer {
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+      padding: 24px 0;
+    }
+    @media (max-width: 720px) {
+      body { padding: 16px 8px; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <h1>Funded Tape：一篇日报和一个 Short 是怎么来的</h1>
+  <div class="meta">案例：<code>/daily/2026-12-14</code> · 研究日期 2026-12-14 · local FT-team (Claude Code)</div>
+  <div class="meta">
+    <span class="badge badge-done">已用 DB 实数据核对</span>
+    <span class="badge badge-blue">证据来源：repo 代码、线上页面、Supabase funded_tape schema</span>
+  </div>
+</header>
+
+<div class="section">
+  <h2>一句话结论</h2>
+  <div class="north-star">
+    <strong>文章</strong>的 source of truth 是 Supabase 里 <code>funded_tape.editions</code> 的一行，由 FT-editor 写入，网站只负责渲染。
+    文章里每一段新闻都必须引用一条 FT-PM 核实过、状态为 <code>picked</code> 的 <code>funded_tape.items</code> 记录。<br><br>
+    <strong>视频</strong>在 Grok 机器上渲染（<code>/workspace/funded-tape-daily/&lt;日期&gt;/</code>），<strong>不在 repo 里，不在 DB 里，也不在网站上</strong>。
+    DB 里只存一行指针（<code>funded_tape.videos</code>），它的 <code>video_url</code> 是 <code>file:///workspace/...</code>。
+    视频内容取自 FT-grok 本地保存的 <code>edition.json</code>，也就是 POST 给 DB 的那份草稿原文（这是推断，理由见第 5 节）。
+  </div>
+</div>
+
+<div class="section">
+  <h2>1. 总体架构：谁在哪里，写什么</h2>
+<div class="ascii-box">【FT-grok · 云端 Grok 机器】
+  FT-sources ───┐  官网 / help center / 公告
+                ├──► items (status = new)
+  FT-community ─┘  X / Reddit / YouTube / Discord / 评测
+  FT-PM ───────►  去官网核实 → picked / rejected
+  FT-editor ───►  edition（不管传什么都存成 draft）
+  FT-video ────►  本机渲染 short.mp4，只把"指针"传出去
+
+  本机共享文件夹（不在 repo）：/workspace/funded-tape-daily/2026-12-14/
+    items-FT-sources.json · items-FT-community.json · picks.json · picks-notes.md
+    edition.json · short.json · short.mp4
+        │
+        │  POST /api/bot/{sources,items,editions,videos}   Bearer BOT_TOKEN（只写）
+        ▼
+【local FT-team · Vercel + Supabase】
+  Next.js site (root = site/)  ──►  public.ft_* RPC (service key)
+        │
+        ▼
+  Supabase blackout-clock / schema funded_tape
+    sources · items · editions · videos · publish_log · monitor_*
+        │                                   ▲
+        │ 只读渲染                           │ pg_cron 7:45 ET → /api/jobs/auto-publish
+        ▼                                   │ ft_review_edition 6 项检查 → published 或 held
+  /daily/2026-12-14                         │ + Resend 邮件通知 pomo651</div>
+  <table>
+    <tr><th>层</th><th>归属</th><th>位置</th><th>证据</th></tr>
+    <tr><td>采集 / 核实 / 写稿 / 视频</td><td>FT-grok</td><td>Grok 云端机器</td><td><code>plan/FT-GROK-AUTOPILOT.md</code>，"How the bots coordinate" 一节</td></tr>
+    <tr><td>写入接口</td><td>local FT-team</td><td><code>site/app/api/bot/{sources,items,editions,videos}</code></td><td><code>site/BOT_API.md</code></td></tr>
+    <tr><td>数据库</td><td>local FT-team</td><td>Supabase <code>fqgryxjuecjgelcjdvmq</code> / <code>funded_tape</code></td><td><code>supabase/migrations/*</code></td></tr>
+    <tr><td>审核发布</td><td>local FT-team（代 pomo651）</td><td>pg_cron → <code>/api/jobs/auto-publish</code></td><td><code>20261126010000_funded_tape_auto_publish.sql</code></td></tr>
+    <tr><td>渲染</td><td>local FT-team</td><td><code>site/app/(site)/daily/[date]/page.tsx</code> → RPC <code>ft_edition</code></td><td>页面只读，不生成任何内容</td></tr>
+  </table>
+  <div class="info-box">Bot API <strong>只能写</strong>，没有读的 endpoint，所以 bot 读不到 DB。bot 之间靠 Grok 机器上的本地文件传数据，视频的数据来源也因此在那边（见第 5 节）。</div>
+</div>
+
+<div class="section">
+  <h2>2. 12-14 这一天实际发生了什么（DB 时间戳）</h2>
+<div class="ascii-box">ET     05:01       05:16      06:00      06:09         06:58          07:45            08:14
+         │           │        cutoff       │             │              │                │
+         ▼           ▼                     ▼             ▼              ▼                ▼
+    FT-sources  FT-community           FT-PM        FT-editor      auto-review       FT-video
+    3 条 items   12 条 items          标 3 条 picked  POST draft    6 项检查全过       POST Short
+    (new)        (new)               (其中 2 条是   3 段           → published       draft
+                                      自己补采的)                   publish_log #22  videos #20</div>
+  <table>
+    <tr><th>步骤</th><th>计划时间 (ET)</th><th>实际时间 (ET)</th><th>DB 里留下了什么</th><th>状态</th></tr>
+    <tr><td>FT-sources 采集</td><td>5:15 – 6:00</td><td>5:01</td><td>3 条 <code>items</code>（2 条 new，1 条之后被 rejected）</td><td><span class="badge badge-done">准时</span></td></tr>
+    <tr><td>FT-community 采集</td><td>5:15 – 6:00</td><td>5:16</td><td>12 条 <code>items</code>，其中 8 条是 allegation</td><td><span class="badge badge-done">准时</span></td></tr>
+    <tr><td>FT-PM 核实并选稿</td><td>6:05 – 6:45</td><td>6:09</td><td>3 条 <code>picked</code>，2 条 <code>rejected</code></td><td><span class="badge badge-done">准时</span></td></tr>
+    <tr><td>FT-editor 写稿</td><td>6:50 – 7:15</td><td>6:58</td><td><code>editions</code> 一行，status = draft，3 段</td><td><span class="badge badge-done">准时</span></td></tr>
+    <tr><td>Auto-review 审核</td><td>7:45</td><td>7:45:01</td><td><code>publish_log</code> #22，result = published，reasons 为空</td><td><span class="badge badge-done">已发布</span></td></tr>
+    <tr><td>FT-video 出 Short</td><td>8:00 – 8:45</td><td>8:14</td><td><code>videos</code> #20，status = draft，<code>video_url = file:///workspace/funded-tape-daily/2026-12-14/short.mp4</code></td><td><span class="badge badge-progress">待 pomo651 审批</span></td></tr>
+  </table>
+</div>
+
+<div class="section">
+  <h2>3. 漏斗：17 条 items 怎么变成文章里的 3 段</h2>
+<div class="ascii-box">  FT-sources   3 ─┐
+                  ├──► 15 条 new ──► FT-PM 核实 ──► 1 条 picked（Tradeify，FT-community 采的）
+  FT-community 12 ┘                      │      ──► 2 条 rejected（Topstep Labs 已在窗口外 / Futures Elite 指控无证据）
+                                         │      ──► 12 条留在 new（主要是 allegation，没有官方回应，按规则不能选）
+                                         │
+  FT-PM 自己补采 2 ───────────────────────┴──────► 2 条 picked（Blueberry、BrightFunded，6:09 采集即选中）
+                                                     │
+                                    3 条 picked ──────┴──► FT-editor ──► 3 段 = 文章 01 / 02 / 03</div>
+  <h3>文章每一段对应的 DB 记录</h3>
+  <table>
+    <tr><th>#</th><th>文章标题</th><th>引用的 picked item（<code>sections[].sources</code>）</th><th>谁采的</th><th>类别 / 证据</th><th>FT-PM 的备注（摘要）</th></tr>
+    <tr><td>01</td><td>Tradeify Forge: instant funding, no evaluation, from $79</td><td><code>x.com/Tradeify/status/2132218942496415897</code></td><td>FT-community</td><td>launch / firm_x_post</td><td>核实了 @Tradeify 的帖子，也打开了 tradeify.co/forge；页面上的价格表和帖子对不上。文章里那句 "treat $79 as the X post's claim" 就是从这条备注来的</td></tr>
+    <tr><td>02</td><td>Blueberry Funded Xmas competition</td><td><code>x.com/BlueberryFunded/status/2132378591635578976</code></td><td>FT-PM</td><td>promo / firm_x_post</td><td>公司官方 X 帖子</td></tr>
+    <tr><td>03</td><td>BrightFunded … BRIGHTMAS</td><td><code>x.com/BrightFunded/status/2132391937244319767</code></td><td>FT-PM</td><td>promo / firm_x_post</td><td>公司官方 X 帖子</td></tr>
+  </table>
+  <div class="info-box">文章正文（headline / body / why）是 FT-editor 根据 picked item 的标题和 <code>notes</code> 写出来的 LLM 文字，存在 <code>editions.sections</code> 这个 JSON 里。网站拿到后原样显示，<strong>不会改一个字</strong>。repo 里没有 12-14 的 <code>editions/*.md</code> 文件，所以线上这一份只存在 DB 里。</div>
+</div>
+
+<div class="section">
+  <h2>4. 发布闸门：auto-review 查的 6 项</h2>
+<div class="ascii-box">pg_cron "45 11,12 * * *" UTC ──► /api/jobs/auto-publish（只在纽约时间 7 点那个小时里真正执行）
+                                       │
+                                       ▼
+                           ft_review_edition('2026-12-14')
+                                       │
+           ┌───────────────────────────┴───────────────────────────┐
+     6 项全部通过                                              有任何一项不过
+           │                                                       │
+   status = published                                   保持 draft（held）
+   publish_log: published                               publish_log: held + reasons
+   邮件通知 pomo651                                      邮件通知 pomo651</div>
+  <table>
+    <tr><th>#</th><th>检查项</th><th>12-14 结果</th></tr>
+    <tr><td>1</td><td>存在 <code>edition_date</code> = 纽约当天日期的 draft</td><td><span class="badge badge-done">通过</span></td></tr>
+    <tr><td>2</td><td>有 subject，且至少一段</td><td><span class="badge badge-done">通过</span></td></tr>
+    <tr><td>3</td><td>每段都有 headline、body、why，以及至少一个 source 链接</td><td><span class="badge badge-done">通过</span></td></tr>
+    <tr><td>4</td><td>每段的 sources 里至少有一个 URL 和某条 <code>picked</code> item 完全一致</td><td><span class="badge badge-done">通过</span></td></tr>
+    <tr><td>5</td><td>allegation 类的 pick 必须有 official 或 firm_x_post 证据</td><td><span class="badge badge-done">不适用</span>（当天没有选 allegation）</td></tr>
+    <tr><td>6</td><td>没有占位文字（TBD / TODO / XXX / lorem ipsum / [name…]）</td><td><span class="badge badge-done">通过</span></td></tr>
+  </table>
+  <div class="warn-box">这 6 项只检查<strong>结构和引用关系</strong>，不检查事实。"$79"、"6:59 PM ET" 这类数字对不对，全靠 FT-PM 的核实，网站这边不会验证。</div>
+</div>
+
+<div class="section">
+  <h2>5. 视频的 source of truth 在哪</h2>
+<div class="ascii-box">                                Grok 机器  /workspace/funded-tape-daily/2026-12-14/
+                       ┌───────────────────────────────────────────────────────────────┐
+ picks.json ──► FT-editor ──► edition.json ─────────┬──► POST /api/bot/editions ──► DB editions（draft → published）
+                       │                            │                                          │
+                       │                            ▼                                          ▼
+                       │                       FT-video                              网站 /daily/2026-12-14
+                       │                    （8:00 ET 开始）
+                       │                            │
+                       │            short.json（脚本：旁白、字幕、画面）
+                       │                            │
+                       │            TTS + 模板 + ffmpeg 渲染
+                       │                            ▼
+                       │                       short.mp4 ◄── 真正的视频文件只在这里
+                       └────────────────────────────┼──────────────────────────────────┘
+                                                    ▼
+                         POST /api/bot/videos → DB videos #20
+                         { title, status: draft, video_url: "file:///workspace/.../short.mp4" }  ◄── 只是一个指针</div>
+  <table>
+    <tr><th>问题</th><th>答案</th><th>可信度</th><th>依据</th></tr>
+    <tr><td>视频文件在哪</td><td>Grok 机器上的 <code>/workspace/funded-tape-daily/2026-12-14/short.mp4</code></td><td><span class="badge badge-done">已证实</span></td><td>DB <code>videos.video_url</code></td></tr>
+    <tr><td>视频脚本在哪</td><td>同一目录下的 <code>short.json</code></td><td><span class="badge badge-done">已证实（按文档）</span></td><td><code>plan/FT-GROK-AUTOPILOT.md</code> 列出了 <code>short.json</code></td></tr>
+    <tr><td>脚本的内容来源</td><td>当天的 edition，即本地的 <code>edition.json</code>（和 POST 进 DB 的是同一份）</td><td><span class="badge badge-unknown">推断</span></td><td>WORKFLOW 写的是 "built from the published edition"；Bot API 只能写不能读，FT-video 没法从 DB 取，只能读本地文件或者抓公开网页</td></tr>
+    <tr><td>视频和文章是否一致</td><td>标题一致："Tradeify drops the evaluation: Forge, plus 2 holiday deals"，对应文章 subject 和 3 段内容</td><td><span class="badge badge-progress">部分证实</span></td><td>只比对了 DB 里的 title，没有看到 mp4 或 short.json 本身</td></tr>
+    <tr><td>渲染代码在哪</td><td>不在 repo。repo 里的 <code>video/</code> 是 10 月的<strong>周版</strong>流水线（<code>episode.json</code> → edge-tts → Playwright 模板 → ffmpeg），最后一次提交是 Nov 25 同步的旧档案</td><td><span class="badge badge-unknown">未知</span></td><td>日更 Short 的代码多半是从它改出来的，但 repo 里查不到</td></tr>
+  </table>
+  <div class="north-star">
+    <strong>结论：</strong>视频内容的直接来源是 Grok 机器上的 <code>short.json</code>；它的上游是同一天的 edition（<code>edition.json</code>，和 DB 里的 <code>editions</code> 行内容相同）；再往上是 3 条 picked items。<br>
+    这条链路里只有 <code>editions</code> 和 <code>items</code> 两层在我们的 DB 里能查到。<strong><code>short.json</code> 和 <code>short.mp4</code> 只存在于 Grok 机器上</strong>，我们这边看不到，也没法审核。
+  </div>
+</div>
+
+<div class="section">
+  <h2>6. 调研中发现的问题</h2>
+  <table>
+    <tr><th>#</th><th>发现</th><th>影响</th><th>严重度</th></tr>
+    <tr><td>1</td><td>DB 里 19 个 Short（11-26 到 12-14）全部是 <code>draft</code>，<code>video_url</code> 全是 <code>file:///workspace/…</code></td><td>网站和 pomo651 都打不开这些文件。按现在的流程，"审批 Short"没法在看过视频之后再做</td><td><span class="badge badge-blocked">高</span></td></tr>
+    <tr><td>2</td><td>视频脚本（<code>short.json</code>）不进 DB，也不进 repo</td><td>没法检查视频说的内容是否和发布的文章一致，也没法回溯</td><td><span class="badge badge-progress">中</span></td></tr>
+    <tr><td>3</td><td>FT-video 在 <code>published</code> 之前就可以开始（文档写的是 8:00 开始，假设 7:45 已经发布）。如果那天被 held，视频依据的可能是没通过审核的草稿</td><td>12-14 没有出问题（7:45 已发布，8:14 才出视频）。但 bot 这边没有"已发布"的信号可读</td><td><span class="badge badge-progress">中</span></td></tr>
+    <tr><td>4</td><td>3 条 pick 里有 2 条是 FT-PM 在 6:09 自己采的，不是 sweeper 采的</td><td>流程允许（<code>collected_by</code> 可以是 FT-PM），但说明两个 sweeper 漏掉了当天的 promo 帖子</td><td><span class="badge badge-blue">信息</span></td></tr>
+    <tr><td>5</td><td>repo 里的 <code>editions/</code> 和 <code>video/</code> 停在 11 月的周版</td><td>README 说"repo 是 source of truth"，但日报内容其实只在 DB 和 Grok 机器上</td><td><span class="badge badge-blue">信息</span></td></tr>
+  </table>
+</div>
+
+<div class="section">
+  <h2>7. 需要你决定的事</h2>
+  <div class="question">
+    <div class="question-q">Q1. Short 的视频文件要放在哪，让你能直接看？</div>
+    <div class="question-rec">建议：FT-video 把 mp4 上传到 Vercel Blob 或 Supabase Storage（免费额度够用），<code>video_url</code> 改成可以访问的 https 地址。这件事 FT-AUTOPILOT 文档里也写着"等 pomo651 决定 video_url 放哪"。</div>
+  </div>
+  <div class="question">
+    <div class="question-q">Q2. 要不要把视频脚本一起存进 DB？</div>
+    <div class="question-rec">建议：在 <code>videos</code> 表加一个 <code>script</code> jsonb 字段，存 <code>short.json</code>。这样 auto-review 也能对视频做同样的检查（引用的必须是 picked item、不能有占位文字）。这需要我们写 migration 并更新 API。</div>
+  </div>
+</div>
+
+<footer>Funded Tape pipeline 解析 · 2026-12-14 · 数据来自 Supabase funded_tape（只读查询），未修改任何东西</footer>
+</div>
+</body>
+</html>
