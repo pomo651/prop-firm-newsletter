@@ -18,13 +18,14 @@ Reference: Substack's reader pages, mainly [substack.com/explore](https://substa
 ```
 ┌──────────┬───────────────────────────────────────┬──────────────┐
 │ sidebar  │  main column (feed, max 680px)        │ right rail   │
-│ 240px    │                                       │ 320px        │
-│ icon nav │  pages without a rail use max 1000px  │ home only    │
+│ 240px    │  centred, max 1048px in total         │ 320px        │
+│ icon nav │                                       │ home only    │
 │ CTA      │                                       │ hidden <1200 │
 │ theme    │                                       │              │
 └──────────┴───────────────────────────────────────┴──────────────┘
 ```
 
+- Content is centred in the space right of the sidebar, max width 1048px (`--content-w` = feed 680 + gap 48 + rail 320), via `.page` in `app/(site)/layout.tsx`. The Daily list uses a centred 680px column; article pages centre their 700px column. The home hero band's background bleeds full width, but its text uses the same centred 1048px column.
 - Below 820px the sidebar becomes a top bar (logo, nav, theme controls) and the rail stacks under the feed.
 - Side gutter on phones: 16px. No horizontal page scroll.
 

@@ -5,7 +5,9 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
   return (
     <div className="shell">
       <Sidebar />
-      <main className="main">{children}</main>
+      <main className="main">
+        <div className="page">{children}</div>
+      </main>
     </div>
   );
 }

@@ -67,6 +67,7 @@
 :root {
   --sidebar-w: 240px;
   --rail-w: 320px;
+  --content-w: 1048px; /* feed 680 + gap 48 + rail 320 */
   --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   --serif: var(--font-spectral), Georgia, "Times New Roman", serif;
   --mono: ui-monospace, "SF Mono", Menlo, monospace;
@@ -108,7 +109,8 @@ h1, h2 { color: var(--heading); }
 .sidebar-foot { margin-top: auto; display: flex; flex-direction: column; gap: 14px; padding: 0 4px; }
 .sidebar-foot .fine { margin: 0; padding: 0 6px; }
 .main { flex: 1; min-width: 0; padding: 28px 40px 72px; }
-.main > * { max-width: 1000px; }
+.page { max-width: var(--content-w); margin-inline: auto; }
+.page:has(> .edition-list) { max-width: 680px; } /* single reading column */
 
 /* ---------- theme + accent switch ---------- */
 .prefs { display: flex; flex-direction: column; gap: 6px; }
@@ -175,7 +177,9 @@ h1, h2 { color: var(--heading); }
 @keyframes pulse { 50% { opacity: .25; } }
 
 /* ---------- home ---------- */
-.home { max-width: none !important; }
+/* Hero band bleeds full width; everything else sits in the centred content column. */
+.page:has(> .home) { max-width: none; }
+.home > :not(.hero-band), .hero-inner { max-width: var(--content-w); margin-inline: auto; }
 .hero-band {
   position: relative; overflow: hidden;
   margin: -28px -40px 0; padding: 48px 40px 32px;
@@ -327,7 +331,7 @@ h1, h2 { color: var(--heading); }
 .edition-card ol { margin: 0; padding-left: 18px; color: var(--text); font-size: 14px; }
 .badge { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: var(--warn-bg); color: var(--warn-ink); margin-left: 8px; }
 
-.article { max-width: 700px; }
+.article { max-width: 700px; margin-inline: auto; }
 .article .back { font-size: 14px; color: var(--muted); text-decoration: none; }
 .article .back:hover { color: var(--heading); }
 .article h1 { font-family: var(--serif); font-weight: 500; font-size: 40px; line-height: 1.2; margin: 14px 0 10px; }
