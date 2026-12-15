@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getPublicSources } from "@/lib/db";
 import { host } from "@/lib/sources";
-import { BrandMark } from "./Sidebar";
+import { BrandMark } from "./Brand";
 import { Logo } from "./Logo";
 
 // Right rail shared by Home, Daily and each edition: the "Read the daily" card and the Top 5 sources by weight.
