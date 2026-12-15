@@ -11,7 +11,7 @@ import { checkInNotice, type CheckKind } from "@/desk/logic";
 type Row = { user_id: string; kind: CheckKind; started_at: string; stop_at: string; time_zone: string; gate_due: boolean };
 type Sub = { endpoint: string; user_id: string; p256dh: string; auth: string };
 
-// Constant-time secret check (same reasoning as lib/jobs/secret.ts; DeskHQ imports nothing from lib/).
+// Constant-time secret check (same reasoning as lib/jobs/secret.ts; Trading Desk imports nothing from lib/).
 function validSecret(provided: string | null): boolean {
   const expected = process.env.DESK_JOB_SECRET;
   if (!provided || !expected) return false;

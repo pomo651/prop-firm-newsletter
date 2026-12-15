@@ -5,13 +5,13 @@ import { useEffect, useRef, useState } from "react";
 import { desk } from "@/desk/supabase";
 import { shrink } from "@/desk/components/LogTradeSheet";
 
-// Feedback to the DeskHQ team (PRD §13 "Feedback"). Two ways in, one form:
+// Feedback to the Trading Desk team (PRD §13 "Feedback"). Two ways in, one form:
 // the "💬 Feedback" pill on every page (via "button") and the suggestion box
 // on the floor or on /me (via "box", a yellow note). Signed in only, 5 a day;
 // the email is the account's own (the server reads it, not this form).
 type Kind = "bug" | "idea" | "other";
 type State = "form" | "sending" | "sent" | "limit" | "signed_out";
-const KINDS: [Kind, string][] = [["bug", "🐞 Bug"], ["idea", "💡 Idea"], ["other", "💬 Other"]];
+const KINDS: [Kind, string][] = [["bug", "Bug"], ["idea", "Idea"], ["other", "Other"]];
 
 export function FeedbackSheet({ via = "button", onClose }: { via?: "button" | "box"; onClose: () => void }) {
   const box = via === "box";
@@ -73,7 +73,7 @@ export function FeedbackSheet({ via = "button", onClose }: { via?: "button" | "b
     setError("Didn't send. Check your connection and try again.");
   }
 
-  const title = box ? "📮 Suggestion box" : "Send feedback";
+  const title = box ? "Suggestion box" : "Send feedback";
   const signedOut = email === null || state === "signed_out";
 
   return (
@@ -107,7 +107,7 @@ export function FeedbackSheet({ via = "button", onClose }: { via?: "button" | "b
           </div>
         ) : (
           <>
-            <p className="muted small" style={{ margin: 0 }}>{box ? "Bugs, ideas, anything. The DeskHQ team reads every note." : "Goes straight to the DeskHQ team."}</p>
+            <p className="muted small" style={{ margin: 0 }}>{box ? "Bugs, ideas, anything. The Trading Desk team reads every note." : "Goes straight to the Trading Desk team."}</p>
             <div className="dq-seg" role="group" aria-label="Type">
               {KINDS.map(([k, label]) => (
                 <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>{label}</button>
@@ -119,7 +119,7 @@ export function FeedbackSheet({ via = "button", onClose }: { via?: "button" | "b
                 value={body}
                 maxLength={2000}
                 autoFocus
-                placeholder={kind === "bug" ? "What happened? What did you expect?" : kind === "idea" ? "What would make DeskHQ better for you?" : "Anything on your mind…"}
+                placeholder={kind === "bug" ? "What happened? What did you expect?" : kind === "idea" ? "What would make Trading Desk better for you?" : "Anything on your mind…"}
                 onChange={(e) => setBody(e.target.value)}
                 onPaste={(e) => {
                   const f = [...e.clipboardData.files].find((x) => x.type.startsWith("image/"));
@@ -137,7 +137,7 @@ export function FeedbackSheet({ via = "button", onClose }: { via?: "button" | "b
                 <button className="dq-btn quiet" onClick={() => setShot(null)}>Remove</button>
               </div>
             ) : (
-              <button className="dq-btn" onClick={() => fileRef.current?.click()}>📷 Add a screenshot</button>
+              <button className="dq-btn" onClick={() => fileRef.current?.click()}>Add a screenshot</button>
             )}
             <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
             {email && (
@@ -165,7 +165,7 @@ export function FeedbackButton({ onOpenChange }: { onOpenChange?: (open: boolean
   return (
     <>
       <button className="dq-account plain dq-fb-pill" onClick={() => toggle(true)} aria-label="Send feedback">
-        💬<span className="dq-fb-word"> Feedback</span>
+        <span className="dq-fb-word">Feedback</span>
       </button>
       {open && <FeedbackSheet onClose={() => toggle(false)} />}
     </>

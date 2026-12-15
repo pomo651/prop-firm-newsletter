@@ -6,7 +6,7 @@ import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js
 import { meow } from "@/desk/logic";
 import { DESK_TABLES, ISO, VIEWS, type PhoneView } from "@/desk/floor/views";
 
-// The 2.5D floor (PRD §4.1). A port of docs/deskhq/floor-demo/glass-demo.html
+// The 2.5D floor (PRD §4.1). A port of docs/desk/floor-demo/glass-demo.html
 // with style A, wired to real data: React owns sessions, voice and chat and
 // drives this engine through its methods; the engine reports what the
 // trader does through callbacks. Coordinates are tiles: x 0..19, z 0..13.
@@ -953,7 +953,7 @@ export class FloorEngine {
     this.add(new THREE.CylinderGeometry(0.35, 0.35, 0.03, 24), M.alu, BOARD.x, 0.015, BOARD.z);
     for (const [bx, bz] of [[9, 8], [10, 8], [9, 9], [10, 9]]) this.blocked.add(key(bx, bz));
 
-    // Suggestion box: a red post box on a stand. Feedback goes to the DeskHQ team.
+    // Suggestion box: a red post box on a stand. Feedback goes to the Trading Desk team.
     const red = new THREE.MeshStandardMaterial({ color: 0xd64541, roughness: 0.45 });
     const box = new THREE.Group();
     box.position.set(BOX.x, 0, BOX.z);

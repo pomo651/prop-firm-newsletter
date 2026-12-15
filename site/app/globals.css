@@ -19,6 +19,7 @@
   --warn-bg: #fdf0d8; --warn-ink: #8a5a00;
   --bad-bg: #fbe4e1; --bad-ink: #a1362b;
   --info-bg: #e4ecf6; --info-ink: #2f5486;
+  --ok-bg: #e3f2e8; --ok-ink: #23704a;
   --flow-line: 60, 70, 75;
   /* accent: orange (default) */
   --accent: #ff6719;
@@ -49,6 +50,7 @@
   --warn-bg: rgba(245, 166, 35, 0.16); --warn-ink: #f2b84b;
   --bad-bg: rgba(229, 83, 61, 0.18); --bad-ink: #f08a7a;
   --info-bg: rgba(88, 140, 214, 0.18); --info-ink: #93b6ea;
+  --ok-bg: rgba(60, 179, 113, 0.18); --ok-ink: #7fd1a0;
   --flow-line: 210, 214, 218;
   --accent: #ff6719;
   --accent-hover: #ff7a33;

@@ -27,7 +27,7 @@ export function CatChat({ reply, onClose, phone = false }: { reply: (text: strin
       </div>
       <div className="dq-chat-log" ref={logRef}>
         {log.map((m, i) => (
-          <div key={i} className={m.me ? "dq-bubble me" : "dq-bubble cat"}><span>{m.text}</span></div>
+          <div key={i} className={m.me ? "dq-bubble me" : "dq-bubble kitty"}><span>{m.text}</span></div>
         ))}
       </div>
       <input

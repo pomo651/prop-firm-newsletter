@@ -5,11 +5,11 @@
 //
 // Payload shape sent by the server (lib/push/types.ts's NotificationPayload):
 // { title: string, body: string, url?: string }
-// The old clock (/hidden/clock) always sets title and url. DeskHQ check-ins
+// The old clock (/hidden/clock) always sets title and url. Trading Desk check-ins
 // (WORK-9, app/api/desk/check-ins) also send tag (a newer check-in replaces the
 // older one) and actions ("Still working", answered right from the notification
 // where the browser shows buttons; Chrome does, Safari and iPhone don't).
-// The fallbacks are DeskHQ's since the site became DeskHQ (2026-11-11).
+// The fallbacks are Trading Desk's since the site became Trading Desk (2026-11-11).
 
 self.addEventListener("push", (event) => {
   let payload = {};
@@ -17,11 +17,11 @@ self.addEventListener("push", (event) => {
     try {
       payload = event.data.json();
     } catch {
-      payload = { title: "DeskHQ", body: event.data.text() };
+      payload = { title: "Trading Desk", body: event.data.text() };
     }
   }
 
-  const title = payload.title || "DeskHQ";
+  const title = payload.title || "Trading Desk";
   const options = {
     body: payload.body || "",
     data: { url: payload.url || "/desk/office" },

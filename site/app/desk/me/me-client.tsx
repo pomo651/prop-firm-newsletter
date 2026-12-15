@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { SiteFooter } from "@/components/SiteFooter";
 import { Nav } from "@/desk/components/Nav";
 import { MeSkeleton } from "@/desk/components/Skeletons";
 import { FeedbackSheet } from "@/desk/components/FeedbackSheet";
@@ -62,7 +63,7 @@ function MeForm({ profile, onSaved }: { profile: Profile; onSaved: () => void })
             <div className="dq-row" style={{ flexWrap: "wrap" }}>
               {COLORS.map((c) => (
                 <button key={c} onClick={() => setColor(c)} aria-label={c} aria-pressed={color === c}
-                  style={{ width: 34, height: 34, borderRadius: "50%", background: c, border: color === c ? "3px solid var(--dq-ink)" : "3px solid transparent", boxShadow: color === c ? "0 0 0 2px #fff inset" : undefined }} />
+                  style={{ width: 34, height: 34, borderRadius: "50%", background: c, border: color === c ? "3px solid var(--dq-ink)" : "3px solid transparent", boxShadow: color === c ? "0 0 0 2px var(--dq-surface) inset" : undefined }} />
               ))}
             </div>
           </div>
@@ -76,8 +77,7 @@ function MeForm({ profile, onSaved }: { profile: Profile; onSaved: () => void })
           {saved && <p className="small muted">{saved}</p>}
         </div>
         <button className="dq-card dq-fb-box" onClick={() => setBox(true)}>
-          <span className="ico" aria-hidden>📮</span>
-          <span><strong>Suggestion box</strong><br /><span className="muted small">Found a bug or want something? Drop us a note, screenshot welcome.</span></span>
+                    <span><strong>Suggestion box</strong><br /><span className="muted small">Found a bug or want something? Drop us a note, screenshot welcome.</span></span>
           <span aria-hidden>›</span>
         </button>
         {box && <FeedbackSheet via="box" onClose={() => setBox(false)} />}
@@ -90,8 +90,9 @@ function MeForm({ profile, onSaved }: { profile: Profile; onSaved: () => void })
         >
           Sign out
         </button>
-        <p className="muted small">No signals, no copy trading, no group trades. Everyone trades their own account and their own plan. DeskHQ is not investment advice.</p>
+        <p className="muted small">No signals, no copy trading, no group trades. Everyone trades their own account and their own plan. Trading Desk is not investment advice.</p>
       </main>
+      <SiteFooter />
     </>
   );
 }

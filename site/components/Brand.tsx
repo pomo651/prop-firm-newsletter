@@ -4,6 +4,7 @@ export const NAV = [
   { href: "/daily", label: "Daily newsletter" },
   { href: "/sources", label: "Sources" },
   { href: "/how-we-pick", label: "How we pick" },
+  { href: "/desk", label: "Trading Desk" },
 ];
 
 // Brand mark: three stacked "tape" bars in the accent colour.

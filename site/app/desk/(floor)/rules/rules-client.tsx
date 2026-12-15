@@ -44,7 +44,7 @@ export function RulesClient() {
   return (
     <PageFrame title="My rules">
       <p className="muted">When you stop work you mark each rule kept or broken. Break one and the day is a ✗. Only you can see your rules.</p>
-      {locked && <p className="dq-mark pending">🔒 At work · rules are locked until you stop</p>}
+      {locked && <p className="dq-mark pending">At work · rules are locked until you stop</p>}
       <div className="dq-card">
         {rules.length === 0 ? (
           <p className="muted">No rules yet. Write at least one, like &ldquo;Max 3 trades a day&rdquo;, &ldquo;Done by 11:30 ET&rdquo; or &ldquo;Nothing in the first 5 minutes&rdquo;.</p>

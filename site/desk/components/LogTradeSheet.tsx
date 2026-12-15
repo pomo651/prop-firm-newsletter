@@ -199,19 +199,19 @@ export function LogTradeSheet({ userId, onClose, onSaved }: { userId: string; on
           <>
             <div className="dq-hero">
               <button onClick={() => fileRef.current?.click()}>
-                <span className="ico" aria-hidden>📷</span>Screenshot
+                Screenshot
                 <span className="small" style={{ fontWeight: 500, opacity: 0.9 }}>AI reads the pair</span>
               </button>
               <button onClick={listen} disabled={!Speech} title={Speech ? undefined : "This browser can't do voice. Type it instead."}>
-                <span className="ico" aria-hidden>🎙</span>Say it
+                Say it
                 <span className="small" style={{ fontWeight: 500, opacity: 0.9 }}>&ldquo;Long NQ, planned&rdquo;</span>
               </button>
             </div>
             <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && pickShot(e.target.files[0])} />
             <button className="dq-btn" style={{ width: "100%" }} onClick={() => { setSource("text"); setStep("confirm"); }}>
-              ⌨️ Type it
+              Type it
             </button>
-            <p className="dq-note">🕒 Saved with the time right now, which can&apos;t be changed. Add the result later if you like.</p>
+            <p className="dq-note">Saved with the time right now, which can&apos;t be changed. Add the result later if you like.</p>
             {!Speech && <p className="muted small">This browser can&apos;t do voice input (Chrome, Edge and Safari can).</p>}
           </>
         )}

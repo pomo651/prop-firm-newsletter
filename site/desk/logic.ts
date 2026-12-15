@@ -1,4 +1,4 @@
-// Pure helpers shared by the DeskHQ screens. Unit-tested in tests/unit/deskhq.
+// Pure helpers shared by the Trading Desk screens. Unit-tested in tests/unit/deskhq.
 
 // Family Fridge AI-T4, same as desk_normalize_pair() in the database.
 export function normalizePair(raw: string): string {

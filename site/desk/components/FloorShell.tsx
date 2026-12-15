@@ -4,11 +4,12 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
+import { SiteFooter } from "@/components/SiteFooter";
 import { Nav } from "@/desk/components/Nav";
 import { FloorSkeleton, ShellSkeleton } from "@/desk/components/Skeletons";
 import { useDesk } from "@/desk/useDesk";
 
-// Office, Journal, Rules and Streaks share one layout (LAYOUT-A, docs/deskhq/page-layout-options.html).
+// Office, Journal, Rules and Streaks share one layout (LAYOUT-A, docs/desk/page-layout-options.html).
 // On a computer the floor and its side panel stay mounted across all four, so
 // walking, presence and a tea room call survive a page change; the other pages
 // open as a big card over the floor. On a phone, or signed out, they are plain pages.
@@ -90,6 +91,7 @@ export function PageFrame({ title, actions, children }: { title: React.ReactNode
         {head}
         {children}
       </main>
+      <SiteFooter />
     </>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { AccountPill, Brand, SideTabs } from "@/desk/components/Nav";
+import { AccountPill, SideTabs } from "@/desk/components/Nav";
 import { TodayTrades } from "@/desk/components/TodayTrades";
 import { WorkingNow } from "@/desk/components/WorkingNow";
 import { WiredButton } from "@/desk/components/WiredButton";
@@ -27,7 +27,7 @@ const MOVE_EVERY_MS = 125; // ~8 position updates a second while walking (ARCHIT
 const PANEL_INSET = 432; // the floating panel (400px) and its margins
 const RAIL_INSET = 96; // the folded panel (64px) and its margins
 // Narrower windows start with the panel folded so the floor keeps its size
-// (docs/deskhq/small-window-options.html, option A). Phones get the watched floor (FLOOR-10).
+// (docs/desk/small-window-options.html, option A). Phones get the watched floor (FLOOR-10).
 const WIDE = "(min-width: 1200px)";
 const PANEL_KEY = "dq-panel";
 
@@ -300,25 +300,22 @@ export function FloorView({ d, children }: { d: Desk; children?: React.ReactNode
       {!panel.open && (
         <aside className="dq-rail" aria-label="Your day">
           <button className="dq-fold" onClick={() => panel.toggle(true)} aria-label="Open the panel" title="Open the panel">
-            »<br />{floor.rows.length} 👥
+            »<br />{floor.rows.length}
           </button>
           <SideTabs onLog={logTrade} />
         </aside>
       )}
       <aside className={panel.over ? "dq-side over" : "dq-side"} aria-label="Your day" hidden={!panel.open}>
         <div className="dq-banner">
-          <span>🏢 <b>DeskHQ</b> · trading floor</span>
+          <span><b>Trading Desk</b> · trading floor</span>
           <span className="dq-row" style={{ gap: 6 }}>
             <span className="pill">{floor.rows.length} at work</span>
             <button className="dq-fold" onClick={() => panel.toggle(false)} aria-label="Fold the panel" title="Fold the panel">«</button>
           </span>
         </div>
         <div className={tab === "floor" ? "dq-side-body dq-stack chat" : "dq-side-body dq-stack"}>
-          <div className="dq-row between" style={{ marginTop: 8 }}>
-            <Brand />
-          </div>
-          <div className="dq-seg dq-side-seg" role="group" aria-label="Panel">
-            <button aria-pressed={tab === "today"} onClick={() => setTab("today")}>📋 Today</button>
+          <div className="dq-seg dq-side-seg" style={{ marginTop: 12 }} role="group" aria-label="Panel">
+            <button aria-pressed={tab === "today"} onClick={() => setTab("today")}>Today</button>
             <button
               aria-pressed={tab === "floor"}
               disabled={wired}
@@ -328,7 +325,7 @@ export function FloorView({ d, children }: { d: Desk; children?: React.ReactNode
                 setUnread(0);
               }}
             >
-              💬 #floor {wired ? "🔕" : unread > 0 && <span className="dq-count">{unread > 99 ? "99+" : unread}</span>}
+              #floor {wired ? "🔕" : unread > 0 && <span className="dq-count">{unread > 99 ? "99+" : unread}</span>}
             </button>
           </div>
           {tab === "floor" && !wired ? (
@@ -345,7 +342,7 @@ export function FloorView({ d, children }: { d: Desk; children?: React.ReactNode
             {working ? (
               <>
                 <div className="eyebrow">At work</div>
-                <div style={{ fontSize: 22, fontWeight: 800 }}>{deskNo ? `🪑 Desk ${String(deskNo).padStart(2, "0")}` : "🪑 No free desk"}</div>
+                <div style={{ fontSize: 22, fontWeight: 800 }}>{deskNo ? `Desk ${String(deskNo).padStart(2, "0")}` : "No free desk"}</div>
                 <div className="muted">{planned}/{d.trades.length} planned so far</div>
                 <WiredButton wired={wired} busy={wiredBusy} onClick={toggleWired} />
                 <button className="dq-btn" onClick={() => setStopping(true)}>Stop work</button>
@@ -367,7 +364,7 @@ export function FloorView({ d, children }: { d: Desk; children?: React.ReactNode
             <div className="dq-stack small" style={{ marginTop: 10 }}>
               <div><span className="dq-kbd">↑</span> <span className="dq-kbd">↓</span> <span className="dq-kbd">←</span> <span className="dq-kbd">→</span> or <span className="dq-kbd">WASD</span> to walk</div>
               <div>Stand on an empty desk&apos;s chair and press <span className="dq-kbd">Enter</span> to start work, <span className="dq-kbd">Esc</span> to stop</div>
-              <div>At work, tap the green <strong>+</strong> to log a trade</div>
+              <div>At work, tap <strong>+ Log trade</strong> to log a trade</div>
               <div>☕ The tea room is voice only: you turn your mic on to go in. 📋 The meeting room is text chat.</div>
               <div>🐱 Walk up to Tangerine and press <span className="dq-kbd">T</span>, or click her</div>
               <div>💬 #floor is one chat for everyone (the meeting room shows it too). At work, 🎧 Wired in mutes it.</div>

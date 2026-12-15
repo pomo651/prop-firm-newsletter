@@ -43,10 +43,10 @@ export async function POST(request: NextRequest) {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        from: process.env.FEEDBACK_FROM ?? "DeskHQ <onboarding@resend.dev>",
+        from: process.env.FEEDBACK_FROM ?? "Trading Desk <onboarding@resend.dev>",
         to: [process.env.FEEDBACK_TO ?? "pomo651.io@gmail.com"],
         reply_to: auth.user.email,
-        subject: `[DeskHQ ${LABEL[kind]}] ${text.split("\n")[0].slice(0, 70)}`,
+        subject: `[Trading Desk ${LABEL[kind]}] ${text.split("\n")[0].slice(0, 70)}`,
         text: [
           text,
           "",

@@ -113,7 +113,7 @@ export function JournalClient() {
 
       {streak && (
         <div className="dq-card go dq-row" style={{ gap: 32 }}>
-          <div><div className="eyebrow">🔥 Current streak</div><div className="dq-big">{streak.current_streak}</div></div>
+          <div><div className="eyebrow">Current streak</div><div className="dq-big">{streak.current_streak}</div></div>
           <div><div className="eyebrow">Best streak</div><div className="dq-big">{streak.best_streak}</div></div>
         </div>
       )}

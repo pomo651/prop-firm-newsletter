@@ -43,7 +43,7 @@ function storedLite(): boolean {
 }
 
 // WORK-2 on a phone: no walking. Floor is the 2.5D floor stopped on one room at a
-// time: Office 1, Office 2, Tea, Meeting (docs/deskhq/phone-floor-v2.html); tap a
+// time: Office 1, Office 2, Tea, Meeting (docs/desk/phone-floor-v2.html); tap a
 // green + over a free desk to start work there. Today is the work card and the
 // day's trades; #floor is the chat.
 function PhoneOffice({ d }: { d: ReturnType<typeof useDesk> }) {
@@ -130,7 +130,7 @@ function PhoneOffice({ d }: { d: ReturnType<typeof useDesk> }) {
   }
 
   const planned = d.trades.filter((t) => t.planned).length;
-  const deskLabel = d.session?.desk_no ? `🪑 Desk ${pad(d.session.desk_no)}` : "🪑 No free desk";
+  const deskLabel = d.session?.desk_no ? `Desk ${pad(d.session.desk_no)}` : "No free desk";
   const allTaken = floor.rows.filter((r) => r.desk_no).length >= 20;
   const pickNext = pick
     ? neighbours(pick)
@@ -153,10 +153,10 @@ function PhoneOffice({ d }: { d: ReturnType<typeof useDesk> }) {
           </div>
         )}
         <div className="dq-seg dq-side-seg" role="group" aria-label="Office">
-          <button aria-pressed={tab === "floor"} onClick={() => setTab("floor")}>🏢 Floor</button>
-          <button aria-pressed={tab === "today"} onClick={() => setTab("today")}>📋 Today</button>
+          <button aria-pressed={tab === "floor"} onClick={() => setTab("floor")}>Floor</button>
+          <button aria-pressed={tab === "today"} onClick={() => setTab("today")}>Today</button>
           <button aria-pressed={tab === "chat"} disabled={wired} onClick={openChat}>
-            💬 #floor {wired ? "🔕" : unread > 0 && <span className="dq-count">{unread > 99 ? "99+" : unread}</span>}
+            #floor {wired ? "🔕" : unread > 0 && <span className="dq-count">{unread > 99 ? "99+" : unread}</span>}
           </button>
         </div>
 
@@ -186,7 +186,7 @@ function PhoneOffice({ d }: { d: ReturnType<typeof useDesk> }) {
               )}
               {(view === "office1" || view === "office2") && (
                 <div className={working ? "dq-phone-hint calm" : "dq-phone-hint"} role="status">
-                  {working ? (d.session?.desk_no ? `You're at desk ${pad(d.session.desk_no)}` : "You're at work, no desk") : "👆 Tap a green ＋ to start work"}
+                  {working ? (d.session?.desk_no ? `You're at desk ${pad(d.session.desk_no)}` : "You're at work, no desk") : "Tap a ＋ to start work"}
                 </div>
               )}
             </div>
@@ -196,14 +196,14 @@ function PhoneOffice({ d }: { d: ReturnType<typeof useDesk> }) {
               <div className="dq-card dq-stack">
                 <div className="muted small">Voice chat, up to {TEA_CAP} people. Going in turns your microphone on.</div>
                 <button className="dq-btn big social" onClick={() => (tea.voice.on ? tea.leave() : setTeaGate(true))}>
-                  {tea.voice.on ? "Leave the tea room" : "🎙 Turn mic on and go in"}
+                  {tea.voice.on ? "Leave the tea room" : "Turn mic on and go in"}
                 </button>
                 {tea.error && <p className="dq-error" role="alert">{tea.error}</p>}
               </div>
             ) : (
               <div className="dq-card dq-stack">
                 <div className="muted small">Today&apos;s topic: {topicFor(localDay(d.profile!.time_zone))}</div>
-                <button className="dq-btn big" disabled={wired} onClick={openChat}>{wired ? "🔕 Muted while wired in" : "💬 Open the chat"}</button>
+                <button className="dq-btn big" disabled={wired} onClick={openChat}>{wired ? "Muted while wired in" : "Open the chat"}</button>
               </div>
             )}
             {note && <p className="dq-note-line" role="status">{note}</p>}
@@ -235,7 +235,7 @@ function PhoneOffice({ d }: { d: ReturnType<typeof useDesk> }) {
               ) : (
                 <>
                   <div className="muted">Pick a free desk on the floor to start work.</div>
-                  <button className="dq-btn primary big" onClick={() => setTab("floor")}>🏢 Pick a desk</button>
+                  <button className="dq-btn primary big" onClick={() => setTab("floor")}>Pick a desk</button>
                 </>
               )}
               {error && <p className="dq-error" role="alert">{error}</p>}
@@ -248,7 +248,7 @@ function PhoneOffice({ d }: { d: ReturnType<typeof useDesk> }) {
       {pick && (
         <div className="dq-sheet-bg" onClick={(e) => e.target === e.currentTarget && setPick(null)}>
           <div className="dq-sheet dq-stack" role="dialog" aria-label={`Desk ${pad(pick)}`}>
-            <div className="dq-sheet-title">🪑 Desk {pad(pick)}</div>
+            <div className="dq-sheet-title">Desk {pad(pick)}</div>
             <p className="muted">{pickNext.length ? `Next to ${pickNext.join(" and ")}` : "Free"}</p>
             <button className="dq-btn primary big" onClick={() => start(pick)}>Start work here</button>
             <button className="dq-btn big" onClick={() => setPick(null)}>Cancel</button>

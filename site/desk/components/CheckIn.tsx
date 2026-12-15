@@ -92,13 +92,13 @@ export function CheckInAlerts() {
     <div className="dq-stack" style={{ gap: 4 }}>
       {state === "off" && (
         <button className="dq-btn" onClick={() => enablePush(true).then(setState).catch(() => setState("off"))}>
-          🔔 Turn on check-in alerts
+          Turn on check-in alerts
         </button>
       )}
       <p className="muted small" style={{ margin: 0 }}>
-        {state === "on" && "🔔 Check-in alerts are on. "}
-        {state === "denied" && "🔕 Notifications are blocked for this site, so check-ins only show here. "}
-        {state === "unsupported" && "This browser can't show notifications (on an iPhone, add DeskHQ to your Home Screen). Check-ins only show here. "}
+        {state === "on" && "Check-in alerts are on. "}
+        {state === "denied" && "Notifications are blocked for this site, so check-ins only show here. "}
+        {state === "unsupported" && "This browser can't show notifications (on an iPhone, add Trading Desk to your Home Screen). Check-ins only show here. "}
         {what}
       </p>
     </div>

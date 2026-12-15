@@ -1,4 +1,4 @@
-// The phone's camera stops on the floor (docs/deskhq/phone-floor-v2.html): four
+// The phone's camera stops on the floor (docs/desk/phone-floor-v2.html): four
 // rooms, one tap each, no swiping. The office is two rooms of ten desks, seen from
 // behind the chairs and turned a little (az) so each table runs across the screen;
 // the tea and meeting rooms keep the computer's isometric angle. Shared by the 3D
