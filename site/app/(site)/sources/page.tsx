@@ -9,14 +9,21 @@ import { Logo } from "@/components/Logo";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Our sources", description: "Every source Funded Tape reads, with its weight and how it was scored." };
 
-export default async function Sources({ searchParams }: { searchParams: Promise<{ tier?: string }> }) {
-  const { tier } = await searchParams;
+const PER_PAGE = 100;
+
+export default async function Sources({ searchParams }: { searchParams: Promise<{ tier?: string; page?: string }> }) {
+  const { tier, page } = await searchParams;
   const data = await getPublicSources();
   const t = Number(tier);
   const active = data.sources.filter((s) => s.status === "active");
   const pending = data.sources.filter((s) => s.status === "pending");
   const filtered = TIER_TABS.some((x) => x.tier === t);
-  const shown = filtered ? active.filter((s) => s.channel_tier === t) : active;
+  const inTab = filtered ? active.filter((s) => s.channel_tier === t) : active;
+  // 600+ sources since Dec 15, 2026: page the table so the HTML stays small
+  const pages = Math.max(1, Math.ceil(inTab.length / PER_PAGE));
+  const pg = Math.min(pages, Math.max(1, Number(page) || 1));
+  const shown = inTab.slice((pg - 1) * PER_PAGE, pg * PER_PAGE);
+  const pageHref = (n: number) => `/sources?${new URLSearchParams({ ...(filtered ? { tier: String(t) } : {}), ...(n > 1 ? { page: String(n) } : {}) })}`.replace(/\?$/, "");
   const v = data.votes;
   const count = (n: number) => active.filter((s) => s.channel_tier === n).length;
 
@@ -70,6 +77,13 @@ export default async function Sources({ searchParams }: { searchParams: Promise<
           </div>
         ))}
       </div>
+      {pages > 1 && (
+        <nav className="tabs pager" aria-label="Pages">
+          {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
+            <Link key={n} className={n === pg ? "on" : ""} href={pageHref(n)}>{(n - 1) * PER_PAGE + 1}–{Math.min(n * PER_PAGE, inTab.length)}</Link>
+          ))}
+        </nav>
+      )}
       <p className="fine">
         * Holds up = items from this source that matched the firm&apos;s own page when we checked, last 90 days. It moves the
         weight between ×0.8 and ×1.2. Votes count once a source has {v.min_voters} different voters. Weights refresh nightly.

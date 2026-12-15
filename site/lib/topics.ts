@@ -22,6 +22,7 @@ export const TOPICS: Topic[] = [
   { key: "closure", label: "Account closures", test: has(/(may|will) be closed|permanently close|inactiv|idle days|no (simulated )?trade (has been opened )?for/i) },
   { key: "scam", label: "Scam alerts", test: has(/\bscam|phishing|impersonat/i) },
   { key: "allegation", label: "Allegations", test: cat("allegation") },
+  { key: "discussion", label: "Community talk", test: cat("discussion") },
   { key: "pricing", label: "Pricing", test: (s, t) => s.category === "pricing" || /one-time fee|price (cut|increase|change)|repric/i.test(t) },
   { key: "copy", label: "Copy trading", test: has(/copy trad|trade copier|copied to|tradecopia/i) },
   { key: "new-firm", label: "New firms", test: has(/new (\S+ )?(prop )?firm|firm launches/i) },

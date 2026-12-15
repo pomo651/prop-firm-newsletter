@@ -37,11 +37,12 @@ Agreed in Funded Tape HQ on Nov 25, 2026. The local FT-team added them on Nov 26
 
 | Field | Type / values | Purpose |
 |---|---|---|
-| `category` | one of `rule_change`, `launch`, `payout`, `pricing`, `promo`, `allegation` | How to sort the item. An `allegation` may be picked only when the firm has given a case-specific response or there is a documented policy; otherwise it is noted and not picked. Allegations are always labelled as allegations. |
+| `category` | one of `rule_change`, `launch`, `payout`, `pricing`, `promo`, `allegation`, `discussion` (from Dec 15, 2026) | How to sort the item. `discussion` = a hot community thread, labelled Community talk. An `allegation` may be picked only when the firm has given a case-specific response or there is a documented policy; otherwise it is noted and not picked. Allegations are always labelled as allegations. |
 | `source_published_at` | ISO 8601 timestamptz | When the firm (or source) posted it, not when we collected it. |
 | `evidence` | one of `official`, `firm_x_post`, `community` | What kind of evidence backs the item. Prefer `official`. |
 | `evidence_url` | URL | Link to that evidence (often the firm's own page). |
 | `notes` | text | Caveats such as "unaudited" or "not confirmed for forex". |
+| `engagement` | object, from Dec 15, 2026: `likes`, `reposts`, `replies`, `comments`, `upvotes`, `views` (numbers) | How hot a social post is when collected. Feeds Buzz in scoring v1.2 (`plan/SCORING.md`). |
 
 ## `items` and `sources` — registry and scoring columns (live since Dec 14, 2026)
 

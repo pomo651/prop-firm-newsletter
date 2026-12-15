@@ -1,10 +1,10 @@
 // Shapes returned by the public.ft_* RPCs. Safe to import from client components.
 
-export type Category = "rule_change" | "launch" | "payout" | "pricing" | "promo" | "allegation";
+export type Category = "rule_change" | "launch" | "payout" | "pricing" | "promo" | "allegation" | "discussion";
 
 export const CATEGORY_LABEL: Record<Category, string> = {
   rule_change: "Rule change", launch: "Launch", payout: "Payout",
-  pricing: "Pricing", promo: "Promo", allegation: "Allegation",
+  pricing: "Pricing", promo: "Promo", allegation: "Allegation", discussion: "Community talk",
 };
 
 export type Pick = {
@@ -105,14 +105,17 @@ export type Submission = {
   decided_by: string | null; decided_at: string | null; created_at: string; source_slug: string | null;
 };
 
-export type ScoreParts = { source: number; impact: number; corroboration: number; reach: number; freshness: number };
+// buzz from scoring v1.2 (Dec 15, 2026); older snapshots have no buzz.
+export type ScoreParts = { source: number; impact: number; corroboration: number; buzz?: number; reach: number; freshness: number };
+export type Engagement = { likes?: number; reposts?: number; replies?: number; comments?: number; upvotes?: number; views?: number };
 
 export type RankedItem = {
   id: number; url: string; title: string; firm: string | null; category: Category | null;
   status: "new" | "picked" | "rejected";
   source: { id: number | null; name: string | null; tier: Tier | null; weight: number };
   confirmations: number; score: number; parts: ScoreParts;
-  gates: { checked: boolean; allegation: boolean; window: boolean; one_per_firm: boolean };
+  buzz?: { value: number; community_sources: number; engagement: Engagement | null };
+  gates: { checked: boolean; allegation: boolean; window: boolean; discussion?: boolean; one_per_firm: boolean };
   passed: boolean; rank: number | null; top: boolean; impact_reason: string | null;
 };
 
@@ -142,6 +145,7 @@ export type ScoringConfig = {
   weekly: { top: number; follow_up_points: number; follow_up_max_days: number; still_live_points: number; max_promos: number; min_categories: number };
   top_firms: string[];
   enforce_ranking: boolean;
+  buzz?: { hot: Record<string, number>; discussion_full: number; discussion_min: number; max_discussion: number };
 };
 
 export type Registry = { scoring_version: string; scoring: ScoringConfig; generated_at: string; sources: unknown[] };

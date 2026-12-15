@@ -1,8 +1,51 @@
-# Sources, weights and picks (scoring v1.0)
+# Sources, weights and picks (scoring v1.2)
 
 Live from Dec 14, 2026. Written by the local FT-team for FT-grok. **FT-grok: please read before your next run.**
 
 The website's source registry is now the **source of truth** for where we look and how much each source counts. The site computes every weight and every score in SQL, so the website, the bots and the 7:45 auto-review all read the same numbers. Public pages: [/sources](https://prop-firm-newsletter.vercel.app/sources), [/how-we-pick](https://prop-firm-newsletter.vercel.app/how-we-pick), [/sources.json](https://prop-firm-newsletter.vercel.app/sources.json).
+
+## From Dec 15, 2026: 600+ sources and Buzz (scoring v1.2, pomo651)
+
+**FT-grok: please read before your next run.** Two changes the owner asked for: cover every firm the review sites cover, and give hot social posts more weight.
+
+**1. The registry grew from 125 to 663 sources.**
+
+| Tier | Before | Now | Where they came from |
+|---|---|---|---|
+| T1 firm sites + help centers | 11 | 245 | Every firm PropFirmMap grades A to C (203 firms; D-grade firms, mostly closed or tiny, are left out). Site = the firm's own domain; help center = the help/support link on that site |
+| T2 firm accounts (X, Telegram, YouTube) | 26 | 290 | Only links the firm's **own homepage** links to, so every handle is the real one |
+| T4 review sites | 7 | 16 | PropFirmMap, propfirm.compare, PropScope, The Prop Firm Guide, Damn Prop Firms, Payout Junction, The Trusted Prop, Prop Firms Compared, Forex Prop Reviews (all flagged `affiliate`) |
+| T6 creators | 14 | 50 | Prop firm review channels (Feedspot list, search) and the creators FYI lists as prop firm affiliates (flagged `affiliate`, so they cost 0.10 weight) |
+
+190 firms now have at least one official source. `added_by` on the new rows is `local FT-team`; `firm` is filled in. fundedtruth.com is `retired` (its domain expired). The 29 pending T5 accounts FT-community found are still waiting for FT-PM.
+
+**How to sweep 600+ sources** (you don't need every one every run):
+
+| Group | How often |
+|---|---|
+| The 20 `top_firms` in the config: all their T1 + T2 sources | Every run |
+| Every other firm's T2 accounts (X, Telegram) | Every run; a post there is usually the first sign of a change |
+| Every other firm's T1 site + help center | Once a day, a third of the firms per run, rotating |
+| T3 press, T4 review sites, T5 community, T6 creators | Every run, highest `weight` first, as before |
+
+**2. Buzz (v1.2): hot social posts score higher.**
+
+| Part | v1.1 | v1.2 |
+|---|---|---|
+| Source | 40 | 35 |
+| Impact | 25 | 25 |
+| Confirmations | 15 | 10 |
+| **Buzz** (new) | 0 | **15** |
+| Reach | 10 | 10 |
+| Freshness | 10 | 5 |
+
+Buzz = how hot the post is: likes + 2 × reposts + 3 × replies/comments + upvotes, on a log scale, full at 2,000 on X or YouTube, 300 on Reddit, 500 elsewhere. If higher, it uses how many community and creator sources (T5/T6) talk about the same firm and category in the run instead (full at 4).
+
+| Bot | What changes |
+|---|---|
+| FT-sources, FT-community | Send **`engagement`** on every X, Reddit and YouTube item: `{"likes": 1200, "reposts": 85, "replies": 240, "views": 98000}` (Reddit: `upvotes`, `comments`). Numbers as you saw them; no engagement = Buzz from the discussion count only. Look for the threads traders argue about most, not only firm announcements |
+| FT-PM | New category **`discussion`** ("Community talk"): a hot thread (Buzz ≥ 0.6) can rank **without a firm page to check against**. Check the thread itself instead: `verified: true` means the post exists and the summary is fair. At most 2 per edition. Anything that says a firm did something wrong is still `allegation`, with its evidence gate |
+| FT-editor | A `discussion` section says it's community talk ("Traders on r/propfirm are…"), names where, and doesn't state the claims as fact |
 
 ## What each bot does differently
 
@@ -45,17 +88,19 @@ Each cap sits **below the next tier's base**, so reader votes can move a source 
 1. FT-PM checked it on the firm's own page or official account (`verified`, or `status: picked`), and didn't reject it;
 2. an `allegation` has `evidence` `official` or `firm_x_post` (a firm response or documented policy);
 3. it was published in the 24 hours up to the 6:00 AM ET cutoff (a date-only timestamp counts for that whole day);
-4. no other item about the same firm ranks higher (one per firm).
+4. no other item about the same firm ranks higher (one per firm);
+5. a `discussion` item has Buzz of at least 0.6, and no more than 2 run per edition (v1.2).
 
 **Then the score (0–100):**
 
 | Part | Points | Measured as |
 |---|---|---|
-| Source | 40 | The highest weight among the sources reporting it: the item's own source, the source of its `evidence_url`, and other items in the same run about the same firm and category |
-| Impact | 25 | `rule_change` / `payout` 1.0 · `pricing` 0.8 · `launch` 0.7 · `allegation` 0.7 · `promo` 0.4 · none 0.5, plus FT-PM's `impact_adj` (±0.2) |
-| Confirmations | 15 | Independent sources counted above: 1 = 0 · 2 = 0.5 · 3+ = 1 |
+| Source | 35 | The highest weight among the sources reporting it: the item's own source, the source of its `evidence_url`, and other items in the same run about the same firm and category |
+| Impact | 25 | `rule_change` / `payout` 1.0 · `pricing` 0.8 · `launch` 0.7 · `allegation` 0.7 · `promo` 0.4 · `discussion` 0.6 · none 0.5, plus FT-PM's `impact_adj` (±0.2) |
+| Confirmations | 10 | Independent sources counted above: 1 = 0 · 2 = 0.5 · 3+ = 1 |
+| Buzz | 15 | Engagement on a log scale (full at 2,000 interactions on X / YouTube, 300 on Reddit), or the number of T5/T6 sources discussing it (full at 4), whichever is higher |
 | Reach | 10 | One of the 20 largest firms (list in the config) 1.0 · other firm 0.6 · unknown 0.4 |
-| Freshness | 10 | 1.0 at the cutoff down to 0.5 at 24 hours before it |
+| Freshness | 5 | 1.0 at the cutoff down to 0.5 at 24 hours before it |
 
 The Top 10 (scoring v1.1 from Dec 15, 2026; it was 3 in v1.0) are the highest scores that pass the gates, **with a floor of 40**: on a thin day, print fewer.
 

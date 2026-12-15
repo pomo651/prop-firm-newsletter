@@ -31,7 +31,7 @@ export default async function HowWePick() {
       <div className="steps">
         <div className="step"><h3><small>01</small>Collect</h3><p>Every source on <Link href="/sources">our list</Link>, for the 24 hours up to 6:00 AM ET.</p></div>
         <div className="step"><h3><small>02</small>Check</h3><p>Confirm it on the firm&apos;s own page or official account. No check, no score. Allegations also need a firm response.</p></div>
-        <div className="step"><h3><small>03</small>Score</h3><p>{wt.source}% source · {wt.impact}% impact · {wt.corroboration}% confirmations · {wt.reach}% reach · {wt.freshness}% freshness.</p></div>
+        <div className="step"><h3><small>03</small>Score</h3><p>{wt.source}% source · {wt.impact}% impact · {wt.corroboration}% confirmations · {wt.buzz ? `${wt.buzz}% buzz · ` : ""}{wt.reach}% reach · {wt.freshness}% freshness.</p></div>
         <div className="step"><h3><small>04</small>Pick</h3><p>Top {c.item.daily_top}, one per firm. Under {c.item.min_score} points? We print fewer.</p></div>
       </div>
 
@@ -50,6 +50,9 @@ export default async function HowWePick() {
             <tr><td>Source</td><td>{wt.source}</td><td>The highest weight among the sources reporting it (see the tiers below).</td></tr>
             <tr><td>Impact</td><td>{wt.impact}</td><td>{Object.entries(c.item.impact).filter(([k]) => k !== "unknown").map(([k, v]) => `${CATEGORY_LABEL[k as Category]} ${v}`).join(" · ")}. Our editor can adjust ±{c.item.impact_adj_max} with a written reason.</td></tr>
             <tr><td>Confirmations</td><td>{wt.corroboration}</td><td>Independent sources reporting it: one = 0, two = half, three or more = full.</td></tr>
+            {wt.buzz !== undefined && c.buzz && (
+              <tr><td>Buzz</td><td>{wt.buzz}</td><td>How hot the post is: likes + 2 × reposts + 3 × replies + upvotes, on a log scale (full at {Object.entries(c.buzz.hot).map(([k, v]) => `${v.toLocaleString("en-US")} ${k === "community" ? "on Reddit" : k === "x" ? "on X" : k === "youtube" ? "on YouTube" : "elsewhere"}`).join(", ")}), or how many community and creator accounts discuss it (full at {c.buzz.discussion_full}), whichever is higher. A hot thread can run as Community talk (at most {c.buzz.max_discussion} a day, buzz at least {c.buzz.discussion_min}) once we&apos;ve checked the thread itself.</td></tr>
+            )}
             <tr><td>Reach</td><td>{wt.reach}</td><td>One of the {c.top_firms.length} largest firms {c.item.reach.top_firm} · other firms {c.item.reach.other_firm} · unknown {c.item.reach.unknown}.</td></tr>
             <tr><td>Freshness</td><td>{wt.freshness}</td><td>1.0 at the cutoff, down to {c.item.freshness_floor} for something posted 24 hours earlier.</td></tr>
           </tbody>
