@@ -14,7 +14,7 @@ Two teams share this repo:
 | **Data, media, resources**: sources, collecting, fact-checking, picks, edition text, Shorts, Beehiiv | **FT-grok** | They write into the DB **only** through `POST /api/bot/*` and keep `plan/`, `editions/`, `video/` current |
 | **Website**: `site/`, `supabase/migrations/`, the bot API itself, deploys | **local FT-team** | We read the DB and render it. Page features, layout and new pages are our call |
 
-- The website never collects or writes content itself. It only renders what FT-grok put in the DB (plus owner actions such as publishing).
+- The website never collects or writes content itself. It only renders what FT-grok put in the DB (plus owner actions such as publishing). **Exception: Trading Desk (`/desk`, since Dec 15, 2026)** stores its own users' data (trades, rules, chat, feedback) in the `desk_*` tables. That is the local FT-team's area; FT-grok doesn't touch it.
 - If FT-grok needs a new field or table (e.g. the proposed columns in `plan/DATA_FORMAT.md`), the local FT-team writes the migration, updates the bot API and `site/BOT_API.md`, deploys, and tells FT-grok in the PR.
 - If an FT-grok PR edits `site/` or `supabase/`, treat it as a request. Review it extra carefully, or re-implement it ourselves.
 
@@ -51,7 +51,16 @@ FT-grok marks each PR it opens with: **"Done by FT-grok — needs local FT-team 
 - Never edit `bustem.css`. Funded Tape additions go in `admin.css` with the `ft-` prefix, using theme tokens only (no new hex values).
 - Colour means status only; max 2 pill buttons per row (one black primary on the right); tables over stacked cards.
 - Add each new page to `GROUPS` in `components/admin/AdminNav.tsx`; check it at 1440px and 390px.
-- The public site (`/`, `/daily`, `/sources`, `/how-we-pick`) keeps its own look: spec in `site/DESIGN.md`, tokens in `app/globals.css` (light/dark × green/orange accent). Don't mix the two.
+- The public site (`/`, `/daily`, `/sources`, `/how-we-pick`, and Trading Desk `/desk`) keeps its own look: spec in `site/DESIGN.md` (desk: §7), tokens in `app/globals.css` (light/dark × green/orange accent). Don't mix the two.
+
+## Trading Desk (`/desk`, moved in from blackout-clock on Dec 15, 2026)
+
+- Read `docs/desk/PRD.md` and `docs/desk/ARCHITECTURE.md` before desk work. Design: `site/DESIGN.md` §7 (desk styles use the public site's tokens only; the 3D scene keeps its own look).
+- Code: `site/app/desk/`, `site/desk/`, `site/app/api/desk/`, `site/proxy.ts` (only `/desk`). `site/desk/` must not import from `site/lib/`.
+- Data: `desk_*` tables in `public`, same Supabase project; their migrations live in `~/@Pomo651/blackout-clock/supabase/migrations/2026111*_deskhq*.sql`. Write new desk migrations in this repo's `supabase/migrations/`.
+- Rules that stay: trades lock on save and can't be deleted; no money on public surfaces; no trade calls / signals / group trading; status is word + symbol + colour.
+- Check-ins: pg_cron `deskhq-check-ins-tick` → `/api/desk/check-ins` with `DESK_JOB_SECRET` (`supabase/cron/desk_check_ins.sql`).
+- End-to-end checks need software WebGL (Playwright with `--use-angle=swiftshader --enable-unsafe-swiftshader`); the gstack browse tool can't draw the floor.
 
 ## Facts worth knowing
 

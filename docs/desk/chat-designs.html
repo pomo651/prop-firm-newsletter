@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DeskHQ #floor 频道 · 3 个设计</title>
+  <style>
+    :root {
+      --bg: #fafaf8;
+      --surface: #ffffff;
+      --text: #1a1a1a;
+      --muted: #6b7280;
+      --accent: #2563eb;
+      --border: #e5e7eb;
+      --done: #059669;
+      --progress: #d97706;
+      --blocked: #dc2626;
+      --killed: #6b7280;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 40px 20px;
+    }
+    .container { max-width: 1100px; margin: 0 auto; }
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 32px;
+      margin-bottom: 24px;
+    }
+    h1 { font-size: 32px; margin-bottom: 4px; letter-spacing: -0.02em; }
+    h2 { font-size: 22px; margin: 28px 0 14px; letter-spacing: -0.01em; }
+    h3 { font-size: 16px; margin: 16px 0 8px; }
+    h4 { font-size: 14px; margin: 12px 0 6px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .meta { color: var(--muted); font-size: 14px; margin-top: 8px; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 16px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+    .badge-draft { background: #fef3c7; color: #92400e; }
+    .badge-done { background: #d1fae5; color: #065f46; }
+    .badge-progress { background: #fed7aa; color: #9a3412; }
+    .badge-blocked { background: #fee2e2; color: #991b1b; }
+    .badge-killed { background: #e5e7eb; color: #4b5563; }
+    .badge-unknown { background: #ddd6fe; color: #5b21b6; }
+    .badge-blue { background: #dbeafe; color: #1e40af; }
+    .north-star {
+      background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+      border: 1px solid #bae6fd;
+      padding: 20px;
+      border-radius: 10px;
+      margin: 16px 0;
+      font-size: 16px;
+      line-height: 1.7;
+    }
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      margin: 12px 0;
+    }
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { background: #f9fafb; font-weight: 600; font-size: 13px; }
+    .phase {
+      border-left: 4px solid var(--accent);
+      padding: 4px 0 4px 20px;
+      margin: 24px 0;
+    }
+    .phase-header { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; flex-wrap: wrap; }
+    .phase-title { font-size: 18px; font-weight: 600; }
+    .phase-meta { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+    .scope-list {
+      list-style: none;
+      padding: 0;
+      margin: 8px 0;
+    }
+    .scope-list li {
+      padding: 5px 0 5px 26px;
+      position: relative;
+      font-size: 14px;
+    }
+    .scope-list li::before {
+      position: absolute;
+      left: 0;
+      top: 5px;
+      font-weight: 700;
+    }
+    .scope-in li::before { content: "✓"; color: var(--done); }
+    .scope-out li::before { content: "✗"; color: var(--killed); }
+    .question {
+      background: #fffbeb;
+      border-left: 4px solid #f59e0b;
+      padding: 14px 18px;
+      margin: 12px 0;
+      border-radius: 0 8px 8px 0;
+    }
+    .question-q { font-weight: 600; margin-bottom: 6px; font-size: 15px; }
+    .question-rec { color: #4b5563; font-size: 13px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    code {
+      background: #f3f4f6;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 13px;
+    }
+    .warn-box {
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: #fee2e2;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #991b1b;
+    }
+    .info-box {
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: #eff6ff;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #1e40af;
+      border-left: 4px solid #2563eb;
+    }
+    .ascii-box {
+      background: #f3f4f6;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 20px;
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 13px;
+      line-height: 1.7;
+      overflow-x: auto;
+      white-space: pre;
+      margin: 12px 0;
+    }
+    .verdict-box {
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin: 12px 0;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+    footer {
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+      padding: 24px 0;
+    }
+    @media (max-width: 720px) {
+      body { padding: 16px 8px; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+  <style>
+    /* Mockup only: the DeskHQ product look (desk.css tokens), scoped to .frame. */
+    .switch { display: inline-flex; gap: 2px; padding: 3px; background: #f3f4f6; border-radius: 999px; }
+    .switch button { border: 0; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: var(--muted); padding: 5px 14px; border-radius: 999px; cursor: pointer; }
+    .switch button[aria-pressed="true"] { background: #1d2433; color: #fff; }
+    .frame-wrap { overflow-x: auto; margin-top: 14px; }
+    .frame { position: relative; width: 1040px; height: 620px; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: #eef1f4; color: #1d2433; font-size: 13px; line-height: 1.45; }
+    .frame svg { position: absolute; left: 0; top: 0; }
+    .frame.wired .n, .frame:not(.wired) .w { display: none !important; }
+
+    .m-side { position: absolute; top: 12px; left: 12px; bottom: 12px; width: 330px; z-index: 2; background: #fff; border: 1px solid #e6e8ec; border-radius: 18px; box-shadow: 0 10px 30px rgb(0 0 0 / 0.16); display: flex; flex-direction: column; overflow: hidden; }
+    .m-banner { display: flex; justify-content: space-between; align-items: center; padding: 7px 12px; background: #e6f3ee; color: #0b7a5e; font-size: 12px; font-weight: 600; }
+    .m-banner .pill { background: #fff; border-radius: 999px; padding: 0 8px; }
+    .m-body { flex: 1; min-height: 0; overflow: hidden; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .m-brand { font-size: 17px; font-weight: 900; letter-spacing: -0.03em; }
+    .m-brand b { color: #0b7a5e; }
+    .m-h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; display: flex; justify-content: space-between; align-items: baseline; }
+    .m-h1 span { font-size: 12px; font-weight: 400; color: #6b7280; }
+    .m-card { border: 1px solid #e6e8ec; border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+    .m-card.go { background: #e6f3ee; border-color: transparent; }
+    .m-eyebrow { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: #6b7280; font-weight: 700; }
+    .m-big { font-size: 18px; font-weight: 800; }
+    .m-muted { color: #6b7280; }
+    .m-row { display: flex; align-items: center; gap: 6px; }
+    .m-row.between { justify-content: space-between; }
+    .m-btn { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #e6e8ec; background: #fff; border-radius: 999px; padding: 4px 11px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .m-btn.on { background: #1d2433; color: #fff; border-color: #1d2433; }
+    .m-seg { display: flex; gap: 2px; padding: 3px; background: #f4f6f8; border-radius: 999px; }
+    .m-seg span { flex: 1; text-align: center; padding: 5px 0; border-radius: 999px; font-weight: 600; color: #6b7280; font-size: 12px; }
+    .m-seg span.cur { background: #1d2433; color: #fff; }
+    .m-count { display: inline-block; background: #6a4fd1; color: #fff; border-radius: 999px; padding: 0 6px; font-size: 10px; line-height: 16px; margin-left: 3px; }
+    .m-count.quiet { background: #e6e8ec; color: #6b7280; }
+
+    .m-chat { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+    .m-chat-head { display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+    .m-msgs { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 7px; overflow: hidden; }
+    .m-msg { display: flex; gap: 7px; }
+    .m-face { width: 22px; height: 22px; border-radius: 50%; color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; flex: none; }
+    .m-msg b { font-size: 12px; }
+    .m-msg time { color: #6b7280; font-size: 10.5px; margin-left: 4px; }
+    .m-sys { align-self: center; font-size: 11px; color: #6b7280; background: #f4f6f8; border-radius: 999px; padding: 1px 10px; }
+    .m-sys.streak { background: #fff6dc; color: #8a5a00; }
+    .m-rule { font-size: 10.5px; color: #6b7280; }
+    .m-input { border: 1px solid #e6e8ec; border-radius: 12px; padding: 7px 10px; color: #9aa1ab; display: flex; justify-content: space-between; align-items: center; }
+    .m-input i { font-style: normal; background: #6a4fd1; color: #fff; border-radius: 999px; padding: 1px 9px; font-size: 11px; font-weight: 600; }
+
+    .m-trade { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-top: 1px solid #e6e8ec; font-size: 12px; }
+    .m-stamp { font-size: 9.5px; font-weight: 800; letter-spacing: 0.08em; padding: 1px 7px; border-radius: 999px; text-transform: uppercase; }
+    .m-stamp.planned { background: #e6f3ee; color: #0b7a5e; border: 1.5px solid #0b7a5e; }
+    .m-stamp.unplanned { color: #6b7280; border: 1.5px dashed #6b7280; }
+    .m-who { display: flex; align-items: center; gap: 6px; font-size: 12px; padding: 2px 0; }
+    .m-who .dot { width: 9px; height: 9px; border-radius: 50%; }
+    .m-who .tag { margin-left: auto; color: #6b7280; }
+    .m-hp { font-size: 10.5px; font-weight: 700; color: #1d2433; background: #eef0f3; border-radius: 999px; padding: 0 7px; }
+
+    .m-tabs { display: flex; align-items: flex-end; border-top: 1px solid #e6e8ec; padding: 4px 4px 6px; }
+    .m-tabs span { flex: 1; display: flex; flex-direction: column; align-items: center; font-size: 10.5px; color: #6b7280; font-weight: 600; }
+    .m-tabs span.cur { color: #1d2433; font-weight: 800; }
+    .m-tabs .plus b { width: 40px; height: 32px; border-radius: 13px; background: #0b7a5e; color: #fff; font-size: 21px; display: grid; place-items: center; box-shadow: 0 4px 12px rgb(11 122 94 / 0.35); }
+    .m-tabs .ico { font-size: 16px; line-height: 1.2; }
+
+    .m-float { position: absolute; z-index: 3; background: #fff; border-radius: 999px; box-shadow: 0 10px 30px rgb(0 0 0 / 0.16); padding: 6px 14px; font-weight: 600; }
+    .m-top { top: 14px; right: 14px; display: flex; gap: 8px; background: transparent; box-shadow: none; padding: 0; }
+    .m-top span { background: #fff; border-radius: 999px; padding: 5px 12px; box-shadow: 0 4px 14px rgb(0 0 0 / 0.12); font-size: 12px; }
+    .m-dock { position: absolute; z-index: 3; right: 14px; bottom: 14px; width: 290px; height: 262px; background: #fff; border: 1px solid #e6e8ec; border-radius: 18px; box-shadow: 0 10px 30px rgb(0 0 0 / 0.16); padding: 10px 12px; display: flex; flex-direction: column; }
+    .m-dock-pill { right: 14px; bottom: 14px; }
+    .m-slim { border-radius: 12px; background: #f1edfc; color: #6a4fd1; padding: 7px 10px; display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+
+    .note { font-size: 13px; color: var(--muted); margin-top: 10px; }
+    .pick { font-weight: 600; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <span class="badge badge-done">已选 A + C · 2026-11-11 · 已上线（PRD ROOM-8）</span>
+    <h1>DeskHQ #floor 频道：3 个设计</h1>
+    <p class="meta">2026-11-11 · 电脑版办公室左栏 · 每个设计都可以切换「普通 / 🎧 Wired in」看两种状态。地板是简化示意，真实的是 2.5D 那层。</p>
+    <div class="north-star">
+      三个设计都一样的地方：<b>一个公开频道 #floor</b>（和会议室同一个频道），<b>开工 ≠ Wired in</b>，要点 🎧 才进入；Wired in = 不弹消息、不显示未读数、你的小人戴上耳机，别人在名单里看到「🎧 Wired in」。输入框上方固定一行：不喊单、不跟单。频道里有系统消息（谁坐下了、谁的连续天数），20 个人也不会冷场。收工自动退出 Wired in。
+    </div>
+  </header>
+
+  <!-- ===================== A ===================== -->
+  <section class="section">
+    <div class="phase-header">
+      <span class="phase-title">A · 左栏加一个切换：Today ／ #floor</span>
+      <div class="switch" data-for="fa"><button aria-pressed="true">普通</button><button aria-pressed="false">🎧 Wired in</button></div>
+    </div>
+    <p class="phase-meta">左栏顶部一个分段按钮，像 Slack 的频道切换。聊天时看不到 Today，回 Today 就看不到聊天。</p>
+    <div class="frame-wrap"><div class="frame" id="fa">
+      <aside class="m-side">
+        <div class="m-banner"><span>🏢 <b>DeskHQ</b> · trading floor</span><span class="pill">6 in the office</span></div>
+        <div class="m-body">
+          <div class="m-brand">Desk<b>HQ</b></div>
+          <div class="m-seg n"><span>📋 Today</span><span class="cur">💬 #floor <em class="m-count">3</em></span></div>
+          <div class="m-seg w"><span class="cur">📋 Today</span><span>💬 #floor 🔕</span></div>
+
+          <div class="m-chat n">
+            <div class="m-chat-head"><span>#floor <span class="m-muted" style="font-weight:400">· 5 at work</span></span><span class="m-btn">🎧 Wired in</span></div>
+            <div class="m-msgs" data-msgs></div>
+            <div class="m-rule">No trade calls or signals · 不喊单、不跟单</div>
+            <div class="m-input">Message #floor<i>Send</i></div>
+          </div>
+
+          <div class="w" style="display:flex;flex-direction:column;gap:8px">
+            <div class="m-h1">Today <span>Wed, Nov 11</span></div>
+            <div class="m-card go">
+              <div class="m-eyebrow">At work</div>
+              <div class="m-big">🪑 Desk 07</div>
+              <div class="m-muted">2/3 planned so far</div>
+              <div class="m-row"><span class="m-btn on">🎧 Wired in · tap to come back</span><span class="m-btn">Stop work</span></div>
+            </div>
+            <div data-trades></div>
+            <div data-who></div>
+          </div>
+        </div>
+        <div class="m-tabs" data-tabs></div>
+      </aside>
+      <div class="m-float m-top"><span>💬 Feedback</span><span>🟢 Jason</span></div>
+    </div></div>
+    <p class="note">普通 = 正在看 #floor（3 条未读）。Wired in = 自动切回 Today，#floor 那一格变成 🔕，不显示数字。</p>
+  </section>
+
+  <!-- ===================== B ===================== -->
+  <section class="section">
+    <div class="phase-header">
+      <span class="phase-title">B · 左栏上下分：上面是你的一天，下面一直是 #floor</span>
+      <div class="switch" data-for="fb"><button aria-pressed="true">普通</button><button aria-pressed="false">🎧 Wired in</button></div>
+    </div>
+    <p class="phase-meta">最像 Slack：聊天一直在，「At work」卡片缩成一条。Wired in 时聊天折叠成底部一条细条，今天的交易展开。</p>
+    <div class="frame-wrap"><div class="frame" id="fb">
+      <aside class="m-side">
+        <div class="m-banner"><span>🏢 <b>DeskHQ</b> · trading floor</span><span class="pill">6 in the office</span></div>
+        <div class="m-body">
+          <div class="m-row between"><div class="m-brand">Desk<b>HQ</b></div><span class="m-muted">Wed, Nov 11</span></div>
+          <div class="m-card go">
+            <div class="m-row between"><b>🪑 Desk 07 · at work</b><span class="m-muted">2/3 planned</span></div>
+            <div class="m-row">
+              <span class="m-btn n">🎧 Wired in</span><span class="m-btn on w">🎧 Wired in · tap to come back</span>
+              <span class="m-btn">Stop work</span>
+            </div>
+          </div>
+          <div class="m-row between n" style="border-bottom:1px solid #e6e8ec;padding-bottom:6px"><b>Today's trades · 3</b><span class="m-muted">Show ▸</span></div>
+          <div class="m-chat n">
+            <div class="m-chat-head"><span>💬 #floor</span><span class="m-muted" style="font-weight:400">5 at work</span></div>
+            <div class="m-msgs" data-msgs></div>
+            <div class="m-rule">No trade calls or signals · 不喊单、不跟单</div>
+            <div class="m-input">Message #floor<i>Send</i></div>
+          </div>
+          <div class="w" style="display:flex;flex-direction:column;gap:8px;flex:1">
+            <div data-trades></div>
+            <div data-who></div>
+            <div style="flex:1"></div>
+            <div class="m-slim"><span>💬 #floor · paused 🔕</span><span>4 new · Open</span></div>
+          </div>
+        </div>
+        <div class="m-tabs" data-tabs></div>
+      </aside>
+      <div class="m-float m-top"><span>💬 Feedback</span><span>🟢 Jason</span></div>
+    </div></div>
+    <p class="note">左栏宽度不变（实际 400px），所以普通状态下今天的交易要点「Show」才看得到。</p>
+  </section>
+
+  <!-- ===================== C ===================== -->
+  <section class="section">
+    <div class="phase-header">
+      <span class="phase-title">C · 聊天放在地板上：右下角浮窗 + 小人头上冒气泡</span>
+      <div class="switch" data-for="fc"><button aria-pressed="true">普通</button><button aria-pressed="false">🎧 Wired in</button></div>
+    </div>
+    <p class="phase-meta">左栏基本不变（只多一个 🎧 按钮）。#floor 是右下角的浮窗；有人发言时，他的小人头上冒 5 秒气泡，整层楼看起来是“活的”。Wired in 时浮窗收成一个小按钮，气泡也不再出现。</p>
+    <div class="frame-wrap"><div class="frame" id="fc">
+      <aside class="m-side">
+        <div class="m-banner"><span>🏢 <b>DeskHQ</b> · trading floor</span><span class="pill">6 in the office</span></div>
+        <div class="m-body">
+          <div class="m-brand">Desk<b>HQ</b></div>
+          <div class="m-h1">Today <span>Wed, Nov 11</span></div>
+          <div class="m-card go">
+            <div class="m-eyebrow">At work</div>
+            <div class="m-big">🪑 Desk 07</div>
+            <div class="m-muted">2/3 planned so far</div>
+            <div class="m-row"><span class="m-btn n">🎧 Wired in</span><span class="m-btn on w">🎧 Wired in · tap to come back</span><span class="m-btn">Stop work</span></div>
+          </div>
+          <div data-trades></div>
+          <div data-who></div>
+        </div>
+        <div class="m-tabs" data-tabs></div>
+      </aside>
+      <div class="m-float m-top"><span>💬 Feedback</span><span>🟢 Jason</span></div>
+      <div class="m-dock n">
+        <div class="m-chat">
+          <div class="m-chat-head"><span>💬 #floor</span><span class="m-muted">— ✕</span></div>
+          <div class="m-msgs" data-msgs data-short></div>
+          <div class="m-rule">No trade calls or signals · 不喊单、不跟单</div>
+          <div class="m-input">Message #floor<i>Send</i></div>
+        </div>
+      </div>
+      <div class="m-float m-dock-pill w">🎧 Wired in · #floor paused · 4 new</div>
+    </div></div>
+    <p class="note">浮窗会挡住一点地板（这里挡住了 19 号桌）。气泡只有自己没 Wired in 才看得到。</p>
+  </section>
+
+  <!-- ===================== Compare ===================== -->
+  <section class="section">
+    <h2 style="margin-top:0">对比</h2>
+    <table>
+      <tr><th></th><th>A · 切换</th><th>B · 上下分</th><th>C · 地板浮窗 + 气泡</th></tr>
+      <tr><td>聊天和 Today 同时看到</td><td>✗ 二选一</td><td>✓ 但交易要点开</td><td>✓ 都在</td></tr>
+      <tr><td>社交感</td><td>中：要点进去才看到</td><td>高：一直在眼前</td><td>最高：楼层里“有人在说话”</td></tr>
+      <tr><td>盘中分心</td><td>低</td><td>高（一直在动）</td><td>中（气泡会吸引视线）</td></tr>
+      <tr><td>挡住地板</td><td>不挡</td><td>不挡</td><td>挡右下角一块</td></tr>
+      <tr><td>Wired in 的变化</td><td>切回 Today，🔕</td><td>聊天折成细条，交易展开</td><td>浮窗收成按钮，没有气泡</td></tr>
+      <tr><td>手机版</td><td>简单：多一个 tab</td><td>要另想（手机放不下上下分）</td><td>要另想（没有地板浮窗的位置）</td></tr>
+      <tr><td>开发量</td><td>小</td><td>小</td><td>中（气泡要接进 3D 引擎）</td></tr>
+    </table>
+    <div class="verdict-box">
+      <b>我的推荐：A，再加上 C 的气泡。</b> 左栏用切换，Today 不被挤，手机上就是多一个 tab，最简单；气泡负责“楼层是活的”这件事，就算你在看 Today，也能看到有人在说话，想聊再点过去。Wired in 时两边一起安静。<br>
+      如果你更想要“一直看着聊天”的 Slack 感，就选 B。
+    </div>
+    <div class="question">
+      <div class="question-q">还要你定的一件事</div>
+      <div class="question-rec">没坐下（没开工）的时候能不能看 / 发 #floor？我的默认：能。只是走进楼层也能聊，这样更有社交感。</div>
+    </div>
+  </section>
+
+  <footer>DeskHQ · docs/deskhq/chat-designs.html · 名字都是编的（Alex、Priya、Maya、Sam、Jordan）</footer>
+</div>
+
+<template id="floor">
+  <svg width="1040" height="620" viewBox="0 0 1040 620" aria-hidden="true">
+    <rect width="1040" height="620" fill="#eef1f4"/>
+    <rect x="350" y="16" width="680" height="590" rx="6" fill="#eadfca"/>
+    <!-- tea room (oak) + meeting room (carpet), glass walls -->
+    <rect x="350" y="16" width="320" height="180" fill="#d9b98c"/>
+    <g stroke="#e3c79d" stroke-width="1">
+      <line x1="350" y1="46" x2="670" y2="46"/><line x1="350" y1="76" x2="670" y2="76"/><line x1="350" y1="106" x2="670" y2="106"/><line x1="350" y1="136" x2="670" y2="136"/><line x1="350" y1="166" x2="670" y2="166"/>
+    </g>
+    <rect x="690" y="16" width="340" height="180" fill="#e4d6bd"/>
+    <g fill="none" stroke="#2b2f36" stroke-width="3">
+      <path d="M350 196 H470 M530 196 H690 M690 16 V196 M690 196 H820 M880 196 H1030"/>
+    </g>
+    <g fill="none" stroke="#9fc3d6" stroke-width="2" opacity="0.8">
+      <path d="M352 193 H468 M532 193 H688 M693 18 V194 M692 193 H818 M882 193 H1028"/>
+    </g>
+    <text x="370" y="40" font-size="13" font-weight="700" fill="#5b4526">☕ Tea room</text>
+    <text x="710" y="40" font-size="13" font-weight="700" fill="#5b4526">📋 Meeting room</text>
+    <rect x="410" y="80" width="90" height="56" rx="10" fill="#c49a64"/>
+    <rect x="760" y="70" width="190" height="70" rx="12" fill="#cfae7e"/>
+    <rect x="800" y="24" width="110" height="20" rx="3" fill="#2b2f36"/>
+    <text x="855" y="38" font-size="9" fill="#fff" text-anchor="middle">Today's topic</text>
+    <g data-tables></g>
+    <g data-people></g>
+    <!-- cat -->
+    <g transform="translate(650 382)"><ellipse cx="0" cy="8" rx="13" ry="4" fill="rgb(0 0 0 / .12)"/><ellipse cx="0" cy="0" rx="12" ry="8" fill="#f08a24"/><circle cx="10" cy="-6" r="6" fill="#f08a24"/><path d="M6 -11 l2 -5 l3 4 M11 -11 l3 -4 l1 5" fill="#f08a24"/></g>
+    <!-- streak board -->
+    <rect x="640" y="530" width="100" height="44" rx="6" fill="#1d2433"/>
+    <text x="690" y="548" font-size="10" fill="#fff" text-anchor="middle">🏆 Streaks</text>
+    <text x="690" y="564" font-size="10" fill="#9be3c8" text-anchor="middle">Alex 12 · Priya 9</text>
+  </svg>
+</template>
+
+<template id="bubbles">
+  <svg width="1040" height="620" viewBox="0 0 1040 620" class="n" aria-hidden="true" style="z-index:1;pointer-events:none">
+    <g transform="translate(397 262)">
+      <rect x="-50" y="-34" width="100" height="26" rx="13" fill="#fff" stroke="#6a4fd1" stroke-width="1.5"/>
+      <path d="M-6 -8.5 L0 -1 L6 -8.5" fill="#fff" stroke="#6a4fd1" stroke-width="1.5"/>
+      <text x="0" y="-17" font-size="12" text-anchor="middle" fill="#1d2433">Morning all ☕</text>
+    </g>
+    <g transform="translate(397 432)">
+      <rect x="-22" y="-34" width="176" height="26" rx="13" fill="#fff" stroke="#6a4fd1" stroke-width="1.5"/>
+      <path d="M-6 -8.5 L0 -1 L6 -8.5" fill="#fff" stroke="#6a4fd1" stroke-width="1.5"/>
+      <text x="66" y="-17" font-size="12" text-anchor="middle" fill="#1d2433">CPI at 8:30, hands off till then</text>
+    </g>
+  </svg>
+</template>
+
+<script>
+  const P = { Alex: "#2f80ed", Priya: "#d6457a", Jason: "#0b7a5e", Maya: "#e08a00", Sam: "#7a5af8", Jordan: "#12a3a3" };
+
+  // Floor: 4 long tables × 5 desks (01–20), chairs below each table.
+  const tables = [[370, 250], [690, 250], [370, 420], [690, 420]];
+  const seat = (desk) => { const t = tables[Math.floor((desk - 1) / 5)], i = (desk - 1) % 5; return [t[0] + 27 + i * 56, t[1] + 72]; };
+  let tableSvg = "";
+  tables.forEach(([x, y], ti) => {
+    tableSvg += `<rect x="${x}" y="${y}" width="290" height="46" rx="8" fill="#d6b07a" stroke="#b98f57"/>`;
+    for (let i = 0; i < 5; i++) {
+      const sx = x + 27 + i * 56;
+      tableSvg += `<rect x="${sx - 14}" y="${y + 8}" width="28" height="16" rx="2" fill="#2b2f36"/>`;
+      tableSvg += `<circle cx="${sx}" cy="${y + 72}" r="11" fill="#3a3f47"/>`;
+      tableSvg += `<text x="${sx}" y="${y + 40}" font-size="9" fill="#7a5a30" text-anchor="middle">${String(ti * 5 + i + 1).padStart(2, "0")}</text>`;
+    }
+  });
+
+  // Avatar: head + body; headphones when wired in. cls "w" = only shown in the wired-in state.
+  const avatar = (x, y, name, hp) => {
+    const phones = `<path d="M-10 -15 A10 10 0 0 1 10 -15" fill="none" stroke="#1d2433" stroke-width="3"/><rect x="-13" y="-18" width="6" height="9" rx="2" fill="#1d2433"/><rect x="7" y="-18" width="6" height="9" rx="2" fill="#1d2433"/>`;
+    const hpPart = hp === "always" ? phones : hp === "wired" ? `<g class="w">${phones}</g>` : "";
+    return `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="12" rx="12" ry="4" fill="rgb(0 0 0 / .15)"/><rect x="-9" y="-6" width="18" height="18" rx="8" fill="${P[name]}"/><circle cx="0" cy="-14" r="9" fill="#f2d2b6"/>${hpPart}<text x="0" y="30" font-size="10.5" font-weight="700" text-anchor="middle" fill="#1d2433">${name}</text></g>`;
+  };
+  const people = [["Alex", 1], ["Priya", 4, "always"], ["Jason", 7, "wired"], ["Maya", 11], ["Sam", 19]]
+    .map(([n, d, hp]) => { const [x, y] = seat(d); return avatar(x, y - 6, n, hp); }).join("") + avatar(470, 160, "Jordan");
+
+  const msgs = (short) => `
+    ${short ? "" : `<div class="m-sys">Priya sat down · desk 04</div>`}
+    <div class="m-msg"><span class="m-face" style="background:${P.Alex}">A</span><div><b>Alex</b><time>8:12</time><p>Morning all ☕</p></div></div>
+    <div class="m-msg"><span class="m-face" style="background:${P.Maya}">M</span><div><b>Maya</b><time>8:20</time><p>CPI at 8:30, hands off till then.</p></div></div>
+    <div class="m-sys streak">🔥 Jordan kept the rules 7 days in a row</div>
+    <div class="m-msg"><span class="m-face" style="background:${P.Sam}">S</span><div><b>Sam</b><time>8:41</time><p>Anyone log by voice? Way faster.</p></div></div>
+    ${short ? "" : `<div class="m-msg"><span class="m-face" style="background:${P.Alex}">A</span><div><b>Alex</b><time>8:42</time><p>Yep. Screenshot + one sentence, done.</p></div></div>`}`;
+
+  const trades = `
+    <div class="m-row between" style="font-weight:700;margin-bottom:2px"><span>Today's trades</span><span class="m-muted" style="font-weight:400">3</span></div>
+    <div class="m-trade"><span>8:05 · EURUSD long</span><span class="m-stamp planned">● Planned</span></div>
+    <div class="m-trade"><span>9:14 · NQ short</span><span class="m-stamp planned">● Planned</span></div>
+    <div class="m-trade"><span>9:52 · GOLD long</span><span class="m-stamp unplanned">○ Not planned</span></div>`;
+
+  const who = `
+    <div class="m-eyebrow" style="margin:6px 0 2px">At work now · 5</div>
+    <div class="m-who"><span class="dot" style="background:${P.Alex}"></span>Alex<span class="tag">desk 01</span></div>
+    <div class="m-who"><span class="dot" style="background:${P.Priya}"></span>Priya <span class="m-hp">🎧 Wired in</span><span class="tag">desk 04</span></div>
+    <div class="m-who"><span class="dot" style="background:${P.Jason}"></span>Jason (you) <span class="m-hp w">🎧 Wired in</span><span class="tag">desk 07</span></div>
+    <div class="m-who"><span class="dot" style="background:${P.Maya}"></span>Maya<span class="tag">desk 11</span></div>`;
+
+  const tabs = `<span class="cur"><em class="ico">🏢</em>Office</span><span><em class="ico">📓</em>Journal</span><span class="plus"><b>+</b>Log trade</span><span><em class="ico">📏</em>Rules</span><span><em class="ico">🏆</em>Streaks</span>`;
+
+  document.querySelectorAll(".frame").forEach((f) => {
+    const fl = document.getElementById("floor").content.cloneNode(true);
+    fl.querySelector("[data-tables]").innerHTML = tableSvg;
+    fl.querySelector("[data-people]").innerHTML = people;
+    f.prepend(fl);
+    if (f.id === "fc") f.querySelector("svg").after(document.getElementById("bubbles").content.cloneNode(true));
+    f.querySelectorAll("[data-msgs]").forEach((el) => (el.innerHTML = msgs(el.hasAttribute("data-short"))));
+    f.querySelectorAll("[data-trades]").forEach((el) => (el.innerHTML = trades));
+    f.querySelectorAll("[data-who]").forEach((el) => (el.innerHTML = who));
+    f.querySelectorAll("[data-tabs]").forEach((el) => (el.innerHTML = tabs));
+  });
+
+  document.querySelectorAll(".switch").forEach((s) => {
+    const frame = document.getElementById(s.dataset.for);
+    s.querySelectorAll("button").forEach((b, i) => b.addEventListener("click", () => {
+      s.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      frame.classList.toggle("wired", i === 1);
+    }));
+  });
+</script>
+</body>
+</html>

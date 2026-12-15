@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DeskHQ 忘了下班</title>
+  <style>
+    :root {
+      --bg: #fafaf8;
+      --surface: #ffffff;
+      --text: #1a1a1a;
+      --muted: #6b7280;
+      --accent: #2563eb;
+      --border: #e5e7eb;
+      --done: #059669;
+      --progress: #d97706;
+      --blocked: #dc2626;
+      --killed: #6b7280;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 40px 20px;
+    }
+    .container { max-width: 1100px; margin: 0 auto; }
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 32px;
+      margin-bottom: 24px;
+    }
+    h1 { font-size: 32px; margin-bottom: 4px; letter-spacing: -0.02em; }
+    h2 { font-size: 22px; margin: 28px 0 14px; letter-spacing: -0.01em; }
+    h3 { font-size: 16px; margin: 16px 0 8px; }
+    h4 { font-size: 14px; margin: 12px 0 6px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .meta { color: var(--muted); font-size: 14px; margin-top: 8px; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 16px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+    .badge-draft { background: #fef3c7; color: #92400e; }
+    .badge-done { background: #d1fae5; color: #065f46; }
+    .badge-progress { background: #fed7aa; color: #9a3412; }
+    .badge-blocked { background: #fee2e2; color: #991b1b; }
+    .badge-killed { background: #e5e7eb; color: #4b5563; }
+    .badge-unknown { background: #ddd6fe; color: #5b21b6; }
+    .badge-blue { background: #dbeafe; color: #1e40af; }
+    .north-star {
+      background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+      border: 1px solid #bae6fd;
+      padding: 20px;
+      border-radius: 10px;
+      margin: 16px 0;
+      font-size: 16px;
+      line-height: 1.7;
+    }
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      margin: 12px 0;
+    }
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { background: #f9fafb; font-weight: 600; font-size: 13px; }
+    .phase {
+      border-left: 4px solid var(--accent);
+      padding: 4px 0 4px 20px;
+      margin: 24px 0;
+    }
+    .phase-header { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; flex-wrap: wrap; }
+    .phase-title { font-size: 18px; font-weight: 600; }
+    .phase-meta { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+    .scope-list {
+      list-style: none;
+      padding: 0;
+      margin: 8px 0;
+    }
+    .scope-list li {
+      padding: 5px 0 5px 26px;
+      position: relative;
+      font-size: 14px;
+    }
+    .scope-list li::before {
+      position: absolute;
+      left: 0;
+      top: 5px;
+      font-weight: 700;
+    }
+    .scope-in li::before { content: "✓"; color: var(--done); }
+    .scope-out li::before { content: "✗"; color: var(--killed); }
+    .question {
+      background: #fffbeb;
+      border-left: 4px solid #f59e0b;
+      padding: 14px 18px;
+      margin: 12px 0;
+      border-radius: 0 8px 8px 0;
+    }
+    .question-q { font-weight: 600; margin-bottom: 6px; font-size: 15px; }
+    .question-rec { color: #4b5563; font-size: 13px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    code {
+      background: #f3f4f6;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 13px;
+    }
+    .warn-box {
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: #fee2e2;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #991b1b;
+    }
+    .info-box {
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: #eff6ff;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #1e40af;
+      border-left: 4px solid #2563eb;
+    }
+    .ascii-box {
+      background: #f3f4f6;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 20px;
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 13px;
+      line-height: 1.7;
+      overflow-x: auto;
+      white-space: pre;
+      margin: 12px 0;
+    }
+    .verdict-box {
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin: 12px 0;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+    footer {
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+      padding: 24px 0;
+    }
+    @media (max-width: 720px) {
+      body { padding: 16px 8px; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>DeskHQ · 忘了下班的人一直"在班"</h1>
+    <div class="meta">2026-11-12 · 原因调查 + 两个方案</div>
+    <div class="meta"><span class="badge badge-done">原因已确认</span> <span class="badge badge-draft">v3 · 按 Jason 的"问一下还在不在"思路</span></div>
+  </header>
+
+  <div class="section">
+    <h2>1. 证据：线上数据库</h2>
+    <p>直接查了生产库 <code>desk_session</code> 表，<code>stopped_at is null</code> 的只有这一条：</p>
+    <table>
+      <tr><th>人</th><th>账号</th><th>桌</th><th>开始（Edmonton）</th><th>stopped_at</th><th>交易</th><th>已开着</th></tr>
+      <tr><td><strong>Lego GG</strong></td><td>lego423801@gmail.com</td><td>16</td><td>11-11 17:24</td><td><span class="badge badge-blocked">空</span></td><td>0</td><td>约 14 小时</td></tr>
+    </table>
+    <p class="meta">查询时间 2026-11-12 14:41 UTC（Edmonton 07:41）。截图里的 "1 at work" 和 "Lego GG · Desk 16 · 0/0 planned" 就是这一行。</p>
+  </div>
+
+  <div class="section">
+    <h2>2. 根本原因</h2>
+    <div class="north-star">
+      <strong>"在班"只看数据库里有没有没关的 session，不管这个人还在不在线。</strong>
+      而 session 只有一种关法：走完下班检查（stop gate）。关掉标签页、合上电脑、第二天再来，都不会关。
+    </div>
+    <div class="ascii-box">按 Enter 坐下 ──► desk_start_work()  ──► desk_session（stopped_at = 空）
+                                                   │
+          ┌────────────────────────────────────────┤
+          │                                        │
+  Esc → 下班检查 → desk_stop_work()        关标签页 / 合电脑 / 忘了
+          │                                        │
+     stopped_at = 时间 ✓                     什么都不发生 ✗
+                                                   │
+                       desk_floor_state()：where stopped_at is null
+                                                   │
+                       "1 at work"、桌 16 亮着、头像坐在那里，一直到你回来</div>
+    <table>
+      <tr><th>位置</th><th>现在的行为</th></tr>
+      <tr><td><code>supabase/migrations/20261112010000_deskhq_wired.sql</code> · <code>desk_floor_state()</code></td><td>返回所有 <code>stopped_at is null</code> 的 session，不看在线状态</td></tr>
+      <tr><td><code>deskhq/realtime.ts</code></td><td>已经有 presence（谁开着页面），但只用来画走动的人，不参与"在班"判断</td></tr>
+      <tr><td>前端</td><td>没有 <code>pagehide</code> / <code>beforeunload</code> 处理；也没有定时任务关旧 session</td></tr>
+      <tr><td>PRD WORK-6（你 11-11 接受过）</td><td>"没关的 session 不会自己结束，下次开工前必须先走完下班检查"，所以这是按设计发生的，不算代码 bug。但 "not stopped" 的提示还没做</td></tr>
+    </table>
+    <div class="warn-box">附带问题：忘了下班的人会一直占着那张桌子。如果那天有交易，那天的打卡也会一直是 pending。</div>
+  </div>
+
+  <div class="section">
+    <h2>3. 方案：到点问一句"还在吗"，不回就帮他下班</h2>
+    <div class="north-star">
+      不看几点钟，也不看页面开没开着，<strong>直接问本人</strong>。夜盘、跨午夜、手机都能用，问的时候顺便提醒他休息、想想家人。
+    </div>
+    <div class="ascii-box">开工
+  │
+  └─ 3 小时 ─► 问 #1：站内弹窗 + 手机/电脑通知
+                 │
+                 ├─ 点 [还在] ─► 再过 2 小时 ─► 问 #2 ─► 每 2 小时一次 …
+                 │
+                 ├─ 点 [下班] ─► 打开下班检查（和按 Esc 一样）
+                 │
+                 └─ 30 分钟没回 ─► 系统自动下班 ─► 通知 "已帮你下班"
+                                       │
+                                       ├─ 0 笔交易：直接结束，什么都不记
+                                       └─ 有交易：那一天先算 pending，回来补完下班检查</div>
+  </div>
+
+  <div class="section">
+    <h2>4. 时间该定多少</h2>
+    <p>你给的是 4h / 2h / 30min。我拿几种常见交易时长算了一下，看每种设置下"真在工作的人要被问几次"和"忘了下班的人最多挂多久"。</p>
+    <table>
+      <tr><th>首次提醒</th><th>做 2h（比如美股开盘 2 小时）</th><th>做 3h（夜盘）</th><th>做 4h</th><th>做 6.5h（美股整天）</th><th>忘了下班，最多挂多久</th></tr>
+      <tr><td>2h</td><td>0–1 次</td><td>1 次</td><td>1–2 次</td><td>3 次</td><td>2.5h</td></tr>
+      <tr><td><strong>3h（推荐）</strong></td><td>0 次</td><td>0–1 次</td><td>1 次</td><td>2 次</td><td>3.5h</td></tr>
+      <tr><td>4h（你的例子）</td><td>0 次</td><td>0 次</td><td>0–1 次</td><td>2 次</td><td>4.5h</td></tr>
+    </table>
+    <p class="meta">之后每 2 小时一次，回复窗口 30 分钟。"最多挂多久" = 首次提醒 + 30 分钟。</p>
+
+    <table>
+      <tr><th>参数</th><th>你的例子</th><th>建议</th><th>理由</th></tr>
+      <tr><td>首次提醒</td><td>4h</td><td><strong>3h</strong></td><td>2–3 小时的正常交易不会被打扰，忘了下班的人在楼层上少挂 1 小时。3 小时没离开屏幕，提醒休息也正是时候。4h 也行，差别不大</td></tr>
+      <tr><td>点"还在"之后</td><td>每 2h</td><td><strong>每 2h</strong></td><td>同意。美股整天（6.5h）只会被问 2 次</td></tr>
+      <tr><td>回复窗口</td><td>30min</td><td><strong>30min</strong></td><td>同意。持仓时手机可能扣着，30 分钟够看到。15 分钟太急，容易把在交易的人踢下线</td></tr>
+      <tr><td>回复窗口内的提醒</td><td>一次</td><td><strong>0 分钟和 20 分钟各一次</strong></td><td>第一条没看到也没关系，第二条写"10 分钟后自动下班"，比直接被下班好接受</td></tr>
+      <tr><td>默认值</td><td>每个人都一样</td><td><strong>每个人都一样</strong></td><td>同意，先不做个人设置，保持简单</td></tr>
+    </table>
+    <div class="info-box">被误下班的代价很小：已经记的交易都还在，再开工就是按一次 Enter 或点一次 Start work。所以时间可以定得宽松，不用怕定错。</div>
+  </div>
+
+  <div class="section">
+    <h2>5. 提醒的文案（越到后面越往"休息、家人"上说）</h2>
+    <p class="meta">DeskHQ 界面是英文的，所以文案也写英文。</p>
+    <table>
+      <tr><th>什么时候</th><th>标题</th><th>正文</th><th>按钮</th></tr>
+      <tr><td>3h（#1）</td><td>Still at your desk?</td><td>3 hours in. Stand up, stretch, drink some water.</td><td>Still working · Stop work</td></tr>
+      <tr><td>5h（#2）</td><td>5 hours today</td><td>Take 5 minutes away from the screen. The chart will still be there.</td><td>同上</td></tr>
+      <tr><td>7h 以后（#3+）</td><td>That's a long day</td><td>7 hours today. The market opens again tomorrow. Your family is waiting.</td><td>同上</td></tr>
+      <tr><td>+20 分钟没回</td><td>Stopping work in 10 minutes</td><td>No reply, so we'll stop work for you at 14:30.</td><td>Still working</td></tr>
+      <tr><td>自动下班后</td><td>We stopped work for you</td><td>Desk 16 is free. Finish today's check when you're back.</td><td>（点开就是下班检查）</td></tr>
+    </table>
+  </div>
+
+  <div class="section">
+    <h2>6. 怎么发出去（现有的基础设施已经够用）</h2>
+    <table>
+      <tr><th>渠道</th><th>什么时候生效</th><th>现状</th></tr>
+      <tr><td><strong>站内弹窗</strong></td><td>任何一个 DeskHQ 页面开着（电脑楼层或手机）</td><td>新做，在前端按 session 的下次提醒时间弹出</td></tr>
+      <tr><td><strong>系统通知（Web Push）</strong></td><td>页面关着也能收到。电脑：浏览器在运行就行；Android：可以；iPhone：必须先"添加到主屏幕"</td><td>旧产品已经有 <code>web-push</code>、VAPID key、<code>public/sw.js</code>，可以复用。Chrome 的通知上能直接点 [Still working]，Safari 和 iPhone 要点开再选</td></tr>
+      <tr><td>定时检查</td><td>每分钟跑一次</td><td>生产库已经开了 <code>pg_cron</code> + <code>pg_net</code>，旧产品也是这样调 Vercel 路由的。照样加一个 <code>/api/desk/check-ins</code>，用 <code>JOB_SECRET</code> 保护</td></tr>
+    </table>
+    <div class="warn-box">
+      要注意：<br>
+      ① 更正：<code>app/manifest.ts</code> 2026-11-12 已经改成 DeskHQ（<code>start_url: /office</code>），之前写"要改"是看错了。2026-11-12 之前加到主屏幕的图标要删掉重新加。<br>
+      ② 要请求通知权限（"Allow notifications so we can check on you after 3 hours"）。不给权限的人只能收到站内弹窗，页面没开着，就只能 30 分钟后被自动下班。
+    </div>
+    <h4>要改的东西</h4>
+    <ul class="scope-list scope-in">
+      <li><code>desk_session</code> 加 <code>next_check_at</code>、<code>asked_at</code>、<code>check_count</code>、<code>auto_stopped</code></li>
+      <li>新 RPC <code>desk_still_working()</code>：点"还在"时调用，把 <code>next_check_at</code> 往后推 2 小时</li>
+      <li>DeskHQ 的推送订阅表 + 开工时请求权限</li>
+      <li>定时路由：到点发通知，20 分钟发第二条，30 分钟自动下班并通知楼层刷新</li>
+      <li>回来时顶部提示 + 那一天的打卡算 pending（DAY-3），补完下班检查再出 ✓/✗</li>
+      <li>PRD 的 WORK-6 和 §18 决定表、ARCHITECTURE.md、数据库测试脚本一起更新</li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <h2>7. Jason 已定（2026-11-12）</h2>
+    <table>
+      <tr><th>问题</th><th>决定</th></tr>
+      <tr><td>首次提醒</td><td><span class="badge badge-done">4h</span>，之后每 2h，回复窗口 30min（+20min 再提醒一次）</td></tr>
+      <tr><td>0 笔交易被自动下班</td><td><span class="badge badge-done">就当没交易的一天</span>（DAY-2：不算也不断连胜）</td></tr>
+      <tr><td>有交易被自动下班</td><td><span class="badge badge-draft">默认 pending</span>，补完下班检查再出 ✓/✗，除非 Jason 改</td></tr>
+      <tr><td>Lego GG 那条</td><td><span class="badge badge-done">留着</span>，正好用来测试新系统</td></tr>
+      <tr><td>邮件提醒 + CTA 按钮</td><td><span class="badge badge-done">先不做</span>：先做站内弹窗 + 通知，邮件等有了发信域名再加</td></tr>
+      <tr><td>状态</td><td><span class="badge badge-done">已上线</span> WORK-9（PRD），迁移 <code>20261112030000_deskhq_check_ins.sql</code></td></tr>
+    </table>
+  </div>
+
+  <footer>DeskHQ · 证据来自生产库查询和代码阅读 · 2026-11-12</footer>
+</div>
+</body>
+</html>

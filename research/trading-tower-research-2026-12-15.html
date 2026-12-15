@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trading Tower Research</title>
+  <style>
+    :root {
+      --bg: #fafaf8;
+      --surface: #ffffff;
+      --text: #1a1a1a;
+      --muted: #6b7280;
+      --accent: #2563eb;
+      --border: #e5e7eb;
+      --done: #059669;
+      --progress: #d97706;
+      --blocked: #dc2626;
+      --killed: #6b7280;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 40px 20px;
+    }
+    .container { max-width: 1100px; margin: 0 auto; }
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 32px;
+      margin-bottom: 24px;
+    }
+    h1 { font-size: 32px; margin-bottom: 4px; letter-spacing: -0.02em; }
+    h2 { font-size: 22px; margin: 28px 0 14px; letter-spacing: -0.01em; }
+    h3 { font-size: 16px; margin: 16px 0 8px; }
+    h4 { font-size: 14px; margin: 12px 0 6px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .meta { color: var(--muted); font-size: 14px; margin-top: 8px; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 16px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+    .badge-draft { background: #fef3c7; color: #92400e; }
+    .badge-done { background: #d1fae5; color: #065f46; }
+    .badge-progress { background: #fed7aa; color: #9a3412; }
+    .badge-blocked { background: #fee2e2; color: #991b1b; }
+    .badge-killed { background: #e5e7eb; color: #4b5563; }
+    .badge-unknown { background: #ddd6fe; color: #5b21b6; }
+    .badge-blue { background: #dbeafe; color: #1e40af; }
+    .north-star {
+      background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+      border: 1px solid #bae6fd;
+      padding: 20px;
+      border-radius: 10px;
+      margin: 16px 0;
+      font-size: 16px;
+      line-height: 1.7;
+    }
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      margin: 12px 0;
+    }
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { background: #f9fafb; font-weight: 600; font-size: 13px; }
+    .phase {
+      border-left: 4px solid var(--accent);
+      padding: 4px 0 4px 20px;
+      margin: 24px 0;
+    }
+    .phase-header { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; flex-wrap: wrap; }
+    .phase-title { font-size: 18px; font-weight: 600; }
+    .phase-meta { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+    .scope-list {
+      list-style: none;
+      padding: 0;
+      margin: 8px 0;
+    }
+    .scope-list li {
+      padding: 5px 0 5px 26px;
+      position: relative;
+      font-size: 14px;
+    }
+    .scope-list li::before {
+      position: absolute;
+      left: 0;
+      top: 5px;
+      font-weight: 700;
+    }
+    .scope-in li::before { content: "✓"; color: var(--done); }
+    .scope-out li::before { content: "✗"; color: var(--killed); }
+    .question {
+      background: #fffbeb;
+      border-left: 4px solid #f59e0b;
+      padding: 14px 18px;
+      margin: 12px 0;
+      border-radius: 0 8px 8px 0;
+    }
+    .question-q { font-weight: 600; margin-bottom: 6px; font-size: 15px; }
+    .question-rec { color: #4b5563; font-size: 13px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    code {
+      background: #f3f4f6;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 13px;
+    }
+    .warn-box {
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: #fee2e2;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #991b1b;
+    }
+    .info-box {
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: #eff6ff;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #1e40af;
+      border-left: 4px solid #2563eb;
+    }
+    .ascii-box {
+      background: #f3f4f6;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 20px;
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 13px;
+      line-height: 1.7;
+      overflow-x: auto;
+      white-space: pre;
+      margin: 12px 0;
+    }
+    .verdict-box {
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin: 12px 0;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+    footer {
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+      padding: 24px 0;
+    }
+    @media (max-width: 720px) {
+      body { padding: 16px 8px; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>A "Trading Tower" for Funded Tape?</h1>
+    <div class="meta">Research report · 2026-12-15 · Claude Code for Jason · Funded Tape (prop-firm-newsletter)</div>
+    <div class="meta">
+      <span class="badge badge-blue">RESEARCH</span>
+      <span class="badge badge-progress">VERDICT: TEST SMALL, DON'T BUILD THE TOWER YET</span>
+    </div>
+  </header>
+
+  <div class="section">
+    <h2>Bottom line</h2>
+    <div class="north-star">
+      <strong>Yes, the idea fits traders, but only in a changed form. No, Funded Tape should not build a FocusTown-style tower now.</strong>
+      The reasons people use FocusTown (company while working alone, peer pressure they control, a routine) all apply to traders, and traders report being lonely.
+      But a live room is only worth visiting when people are in it. Funded Tape is 6 weeks old (first edition 2026-11-01, 20 published editions), and we do not yet have evidence of a reader base large enough to fill a room at the same moment.
+      Prop firm rules also ban group trading and copying trades. The right move is a cheap test: a scheduled "opening bell" session with no trade calls, promoted from the newsletter, with a clear go/kill rule.
+    </div>
+
+    <table>
+      <tr><th style="width:34%">Question you asked</th><th style="width:16%">Answer</th><th>Short reason</th></tr>
+      <tr><td>Why would people study with strangers online?</td><td><span class="badge badge-done">Clear</span></td><td>Company while alone, peer pressure they control, a set routine. Supported by a peer-reviewed CHI 2021 paper, though the evidence that it makes people more productive is weak.</td></tr>
+      <tr><td>Does it make sense for traders?</td><td><span class="badge badge-progress">Partly</span></td><td>The needs exist (isolation, discipline, a pre-market routine). For traders, though, "focus" means <em>trading less</em>, not working more, and showing traders each other's results makes them take more risk.</td></tr>
+      <tr><td>Should we add it to Funded Tape?</td><td><span class="badge badge-blocked">Not now</span></td><td>An empty room is the main risk. The audience is unproven at 6 weeks old, and free communities with 175K+ members already exist.</td></tr>
+      <tr><td>Can we add it?</td><td><span class="badge badge-done">Technically yes</span></td><td>Presence-only rooms work on the free Supabase Realtime tier we already use. It would be the first part of the site where users create the content, not FT-grok.</td></tr>
+    </table>
+  </div>
+
+  <div class="section">
+    <h2>1. What FocusTown actually is</h2>
+    <table>
+      <tr><th style="width:24%">Fact</th><th>Evidence</th><th style="width:16%">Source</th></tr>
+      <tr><td>Product</td><td>"A social study and focus app. You start focus sessions in virtual study places and can study alongside other people who are focusing at the same time." Cozy low-poly avatars sitting in cafés and libraries.</td><td><a href="https://www.focustown.app/">focustown.app</a></td></tr>
+      <tr><td>Places</td><td>National Library, Boston Library, Stockholm Cafe, Korean Study Room, Japanese Classroom, Focus Plane, Focus Train, Beach Cafe, Winter Resort, Book Club Café. <strong>No office or trading place.</strong></td><td>focustown.app, App Store</td></tr>
+      <tr><td>Live usage (homepage counter)</td><td>"14,862 studying now · 1,336 rooms" · "134 countries" (counter read on 2026-12-15, reported by the company)</td><td><a href="https://www.focustown.app/">focustown.app</a></td></tr>
+      <tr><td>Ratings</td><td>4.8★ from 13K ratings on the iOS App Store</td><td><a href="https://apps.apple.com/us/app/focustown-study-with-friends/id6758457625">App Store</a></td></tr>
+      <tr><td>Growth</td><td>Reached #8 on South Korea's free App Store chart (2026-06-10) with 550K+ downloads, from a 2-person studio. Growth came from TikTok study creators; one video with 500K+ likes drew 3,000+ comments, mostly people looking for study partners.</td><td><a href="https://otontechnology.com/focus-town-south-korea-top-10-study-hall/">Oton Technology</a> (third-party, not verified)</td></tr>
+      <tr><td>Mechanics</td><td>Pomodoro timer, a tag for each session, streaks, quests, coins ("beans") for avatar accessories, a study calendar, friends, "study dates" for up to 4 people, community servers. <strong>No camera, no mic.</strong></td><td>focustown.app FAQ</td></tr>
+      <tr><td>Money</td><td>Free. Pro costs $9.99/mo or $19.99–39.99/yr (Pro rooms, older history). Bean packs cost $0.99–19.99.</td><td>App Store in-app purchase list</td></tr>
+      <tr><td>Maker</td><td>Second Round Inc.</td><td>App Store</td></tr>
+    </table>
+    <div class="info-box">FocusTown is a game wrapped around a timer. The study rooms are only scenery. What people pay for is avatar items, Pro rooms, and streaks. That matters for any copy: the value is the ritual and the feeling that others are there, not the 3D building.</div>
+  </div>
+
+  <div class="section">
+    <h2>2. Why people study with strangers online</h2>
+    <table>
+      <tr><th style="width:22%">Reason</th><th>Evidence</th><th style="width:16%">Strength</th></tr>
+      <tr><td>Peer pressure they control</td><td>CHI 2021 ("Study With Me" videos: 30 videos analysed, 12 viewer interviews): viewers use them to build a study ambience cheaply, to <em>"find controllable peer pressure"</em>, and to get emotional support.</td><td><span class="badge badge-done">Peer-reviewed, small sample</span></td></tr>
+      <tr><td>Less loneliness</td><td>YouTube: 520M+ views in 2023 of videos with "study with me" in the title, framed as making solitary work "a little less lonely". Focusmate survey: 85% of 842 active members felt less lonely.</td><td><span class="badge badge-progress">Platform / company data</span></td></tr>
+      <tr><td>Body doubling (someone else being present helps you start and stay on a task)</td><td>Focusmate: 12M+ sessions completed and a 7-figure ARR, with no camera-free version. Its founder says members feel 50%+ more productive (self-reported).</td><td><span class="badge badge-progress">Self-reported</span></td></tr>
+      <tr><td>Does it actually raise output?</td><td>A 2025 arXiv paper on ADHD body doubling says its effect is still unproven: some people find it helpful, others distracting. No published controlled trial was found.</td><td><span class="badge badge-blocked">Unproven</span></td></tr>
+    </table>
+    <div class="verdict-box"><strong>Takeaway:</strong> demand is real and proven at scale (FocusTown, Focusmate, 520M views a year). The reason is emotional (company, routine, a light push), not a measured productivity gain. People come for the feeling and stay for the habit loop.</div>
+  </div>
+
+  <div class="section">
+    <h2>3. How those reasons translate to traders</h2>
+    <table>
+      <tr><th style="width:22%">Reason (study)</th><th>Trader version</th><th style="width:14%">Fit</th><th>Evidence / caveat</th></tr>
+      <tr><td>Loneliness</td><td>Day trading is solitary. Traders call it "a very lonely sport".</td><td><span class="badge badge-done">Strong</span></td><td>Business Insider interviews. A 2022 study found real-time investing-app users and crypto traders score higher on the UCLA Loneliness Scale than other investors.</td></tr>
+      <tr><td>Controllable peer pressure</td><td>For students, the push is to <em>do more</em>. For traders, it has to be a push to <em>do less</em>: follow the plan, stop after X losses, don't revenge trade.</td><td><span class="badge badge-progress">Needs a redesign</span></td><td>This is the key difference. A copied Pomodoro "focus timer" is the wrong mechanic for trading.</td></tr>
+      <tr><td>Routine and ritual</td><td>Pre-market prep → open → stop at the planned time. This is tied to market hours (for example 9:30 ET) and does not run around the clock.</td><td><span class="badge badge-done">Strong</span></td><td>This helps a small community: everyone shows up in the same window, so rooms are fuller.</td></tr>
+      <tr><td>Watching others</td><td>Seeing others trade or win changes behaviour.</td><td><span class="badge badge-blocked">Risky</span></td><td>Apesteguia et al. (CEPR): showing traders others' success <strong>raises risk-taking</strong>, and more so when copying is possible. eToro followers take more risk (Sci. Reports 2023). Following influencers leads to chasing promoted assets (AEA 2026 paper).</td></tr>
+      <tr><td>Trading floor feel</td><td>Bank trading floors give traders social cues for reading the market.</td><td><span class="badge badge-progress">Mixed</span></td><td>Beunza (Bayes/Cass) argues floors help. But a Harvard dissertation found retail traders working from home traded more <em>and</em> performed better, and UNSW found floor noise can hurt risk perception.</td></tr>
+    </table>
+
+    <div class="ascii-box">STUDY ROOM (FocusTown)               TRADING VERSION (what it must become)
+──────────────────────               ─────────────────────────────────────
+goal  = more focused minutes   ──►   goal  = follow the plan, fewer bad trades
+timer = 25/50-min Pomodoro     ──►   timer = market session (pre-market → stop time)
+streak = days studied          ──►   streak = days the plan was kept (NOT P&L)
+show others = "I'm studying"   ──►   show others = "I'm in, rules locked" — no tickers, no P&L
+anytime, 24/7                  ──►   fixed windows: NY open, London open</div>
+  </div>
+
+  <div class="section">
+    <h2>4. Constraints that would hurt a trading tower</h2>
+    <table>
+      <tr><th style="width:24%">Constraint</th><th>Evidence</th><th style="width:14%">Severity</th></tr>
+      <tr><td><strong>Prop firm bans on group trading and copying</strong></td><td>FundedNext defines group trading as several traders placing similar trades at the same time, and bans it even when coordinated off-platform. Kortana bans signals, copy trading and group trading. Top One Futures bans "anything resembling signal following, group trading, or mirroring". The penalty can be a terminated account and forfeited profits.</td><td><span class="badge badge-blocked">High</span></td></tr>
+      <tr><td><strong>Empty rooms (cold start)</strong></td><td>Funded Tape DB, checked live on 2026-12-15: 20 published editions since 2026-11-01. Reader votes and suggestions only launched 2026-12-14 (1 vote and 0 suggestions so far, too early to judge). Beehiiv subscriber numbers were not checked. For comparison, FocusTown shows about 15K people online at once.</td><td><span class="badge badge-blocked">High</span></td></tr>
+      <tr><td>Free incumbents</td><td>Topstep: 175K+ traders on Discord and a free daily TopstepTV stream. FundedNext Discord: 250K+. Paid "virtual trading floors" already exist: T3/Integra (free), Global Trading Plus ($199.99/mo), Convergent, Tradelo (verified leaderboards).</td><td><span class="badge badge-progress">Medium</span></td></tr>
+      <tr><td>Novelty fades</td><td>Virtual offices collapsed after 2022: Teamflow shut down, and the founding teams of Gather and Kumospace left (Sacra summary).</td><td><span class="badge badge-progress">Medium</span></td></tr>
+      <tr><td>Different kind of product</td><td>Funded Tape today is a read-only site that shows what FT-grok writes. A live room means user accounts, real-time presence, moderation, and user-generated content: a second product.</td><td><span class="badge badge-progress">Medium</span></td></tr>
+    </table>
+    <div class="warn-box">Any trader room must <strong>ban trade calls by design</strong>: no ticker or position sharing, and no live P&L. Otherwise members risk breaching their prop firm's group trading rules, and the research says visible wins push people into more risk.</div>
+  </div>
+
+  <div class="section">
+    <h2>5. Where a Funded Tape version could win</h2>
+    <p>Incumbent rooms are built around <em>calls and commentary</em> (Topstep TV, T3, Discord signal channels). FocusTown is built around <em>calm presence</em>. No one found in this research offers <strong>a calm, presence-only room for traders that holds them to their own rules</strong>. That gap is the only position worth testing.</p>
+    <div class="grid-2">
+      <div>
+        <h4>In: the test version</h4>
+        <ul class="scope-list scope-in">
+          <li>Two fixed sessions: NY open (9:00–11:30 ET) and London open</li>
+          <li>Check in: write today's max trades and daily stop</li>
+          <li>Presence only: avatar or initials showing "in session" or "done for the day"</li>
+          <li>Check out: did you follow your rules? Yes/no streak</li>
+          <li>Linked from each daily edition: "Read the tape → enter the room"</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Out: deliberately excluded</h4>
+        <ul class="scope-list scope-out">
+          <li>Ticker, entry or position sharing (group trading risk)</li>
+          <li>P&L leaderboards (more risk-taking)</li>
+          <li>3D or low-poly building (cost, novelty fades)</li>
+          <li>Open chat at launch (moderation, signal leaks)</li>
+          <li>Paid tiers</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Name candidates (if it ships)</h3>
+    <table>
+      <tr><th>Name</th><th>Why</th><th>Note</th></tr>
+      <tr><td><strong>The Bell Room</strong></td><td>Tied to the opening bell, a fixed ritual. Sounds calm, not hype.</td><td>My pick</td></tr>
+      <tr><td>The Quiet Desk</td><td>Says "no calls, no noise" in the name.</td><td>Clearest positioning</td></tr>
+      <tr><td>Funded Floor</td><td>Matches the Funded Tape brand.</td><td>"Floor" suggests calls, which is the opposite of what we want</td></tr>
+      <tr><td>Tape Room</td><td>Short brand extension.</td><td>Weaker meaning</td></tr>
+    </table>
+    <p class="meta">No trademark or domain check has been done on any of these.</p>
+  </div>
+
+  <div class="section">
+    <h2>6. Recommended path</h2>
+
+    <div class="phase">
+      <div class="phase-header"><span class="phase-title">Step 0 — Prove demand without building</span><span class="badge badge-draft">PROPOSED</span></div>
+      <div class="phase-meta">2 weeks · $0 · local FT-team</div>
+      <p>Add one line to the daily edition and a <code>/room</code> waitlist page: "Trade the NY open alongside other funded traders. No calls, just discipline." Measure signups and click-through. The newsletter needs real readers first. The tower can only be as full as the audience behind it.</p>
+    </div>
+
+    <div class="phase">
+      <div class="phase-header"><span class="phase-title">Step 1 — Minimal room for the NY open only</span><span class="badge badge-unknown">ONLY IF STEP 0 PASSES</span></div>
+      <div class="phase-meta">About 1 week of build · Supabase Realtime presence (free tier) · zero budget</div>
+      <p>Check in with rules, a presence grid, check out with a "rules kept" streak. Measure average concurrent users at 9:30 ET and 7-day return rate.</p>
+    </div>
+
+    <div class="phase">
+      <div class="phase-header"><span class="phase-title">Step 2 — Decide: grow or kill</span><span class="badge badge-unknown">LATER</span></div>
+      <div class="phase-meta">After 4 weeks of Step 1</div>
+      <p>Grow means a London session, friends and "desk dates", and a streak shown in the edition. Kill means removing the page and keeping the newsletter focused.</p>
+    </div>
+
+    <h3>Go / kill thresholds (proposed, yours to change)</h3>
+    <table>
+      <tr><th>Gate</th><th>Metric</th><th>Go</th><th>Kill</th></tr>
+      <tr><td>Step 0 → 1</td><td>Waitlist signups in 14 days</td><td>≥ 50</td><td>&lt; 20</td></tr>
+      <tr><td>Step 1 → 2</td><td>Average concurrent users at 9:30 ET</td><td>≥ 15</td><td>&lt; 5 (room feels empty)</td></tr>
+      <tr><td>Step 1 → 2</td><td>Share of week-1 users back in week 2</td><td>≥ 30%</td><td>&lt; 15%</td></tr>
+    </table>
+
+    <div class="question">
+      <div class="question-q">Q1. Who is this for: Funded Tape readers only, or a standalone product that could take traders from Topstep and FundedNext Discords?</div>
+      <div class="question-rec">Recommendation: readers only, run as an audience test. A standalone product competes with free communities of 175K+ and needs a separate launch.</div>
+    </div>
+    <div class="question">
+      <div class="question-q">Q2. OK to add a waitlist line to the daily edition? That edits FT-editor's template, which is FT-grok territory.</div>
+      <div class="question-rec">Recommendation: yes, through a PR request to FT-grok. The local FT-team builds the <code>/room</code> page.</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>Sources</h2>
+    <table>
+      <tr><th style="width:30%">Topic</th><th>Links</th></tr>
+      <tr><td>FocusTown</td><td><a href="https://www.focustown.app/">focustown.app</a> · <a href="https://apps.apple.com/us/app/focustown-study-with-friends/id6758457625">App Store</a> · <a href="https://play.google.com/store/apps/details?id=wesh.apps.focustown&amp;hl=en">Google Play</a> · <a href="https://otontechnology.com/focus-town-south-korea-top-10-study-hall/">Oton Technology (Korea chart)</a></td></tr>
+      <tr><td>Why people study together</td><td><a href="https://jyskwon.github.io/publications/CHI2021_SWM.pdf">CHI 2021 "Study With Me"</a> · <a href="https://blog.youtube/culture-and-trends/study-with-me/">YouTube blog</a> · <a href="https://ora.ox.ac.uk/objects/uuid:5c1e0226-a60a-408e-93d2-5bfde88ccdda">Oxford dissertation</a> · <a href="https://arxiv.org/html/2509.12153v1">arXiv 2025 body doubling</a> · <a href="https://en.wikipedia.org/wiki/Body_doubling">Wikipedia: body doubling</a></td></tr>
+      <tr><td>Focusmate</td><td><a href="https://www.focusmate.com/">focusmate.com</a> · <a href="https://www.focusmate.com/business/">Focusmate business survey</a> · <a href="https://www.fastcompany.com/90632591/focusmate-body-doubling-virtual-coworking">Fast Company</a> · <a href="https://chadd.org/attention-article/focusmate-virtual-coworking">CHADD</a> · <a href="https://www.indiehackers.com/post/6LeFoYyWrOyqlw9aLqUf">Indie Hackers (7-figure ARR)</a> · <a href="https://www.smithsonianmag.com/innovation/can-virtual-coworking-platforms-make-us-more-productive-180984439/">Smithsonian</a></td></tr>
+      <tr><td>Trader loneliness</td><td><a href="https://www.aol.com/articles/very-lonely-sport-day-traders-093001473.html">"A very lonely sport" (Business Insider via AOL)</a> · <a href="https://www.fa-mag.com/news/some-64--of-young-men-day-trading-stocks-feel-like-failures-88004.html">FA Mag: young men day trading</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9517472">PMC: day trader anxiety</a></td></tr>
+      <tr><td>Peer effects and risk</td><td><a href="https://cepr.org/article/copy-trading-platforms-and-risk-taking">CEPR: copy trading and risk-taking</a> · <a href="https://www.nature.com/articles/s41598-023-49648-3.pdf">Sci. Reports 2023</a> · <a href="https://www.aeaweb.org/conference/2026/program/paper/NrYH7E2d">AEA 2026 finfluencers</a> · <a href="https://ideas.repec.org/a/taf/eurjfi/v24y2018i14p1144-1175.html">Gemayel &amp; Preda 2018</a> · <a href="https://www.arxiv.org/pdf/2507.01817">arXiv 2025 eToro mirroring</a></td></tr>
+      <tr><td>Trading floor vs. remote</td><td><a href="https://theconversation.com/remote-working-is-not-the-same-for-traders-heres-why-140274">Beunza, The Conversation</a> · <a href="https://dash.harvard.edu/server/api/core/bitstreams/e48ed92f-edcb-4733-ab04-fae12e6dd0fb/content">Harvard dissertation (retail WFH)</a> · <a href="https://businessthink.unsw.edu.au/articles/ambient-sound-affects-trading-performance">UNSW ambient noise</a></td></tr>
+      <tr><td>Prop firm group trading rules</td><td><a href="https://helpfutures.fundednext.com/en/articles/17230319">FundedNext</a> · <a href="https://intercom.help/kortana/en/articles/8130182-prohibited-trading-practices">Kortana</a> · <a href="https://intercom.help/top-one-futures/en/articles/11021584-prohibited-trading-practices">Top One Futures</a> · <a href="https://intercom.help/SeacrestFunded/en/articles/6920104-prohibited-simulated-trading-practices">Seacrest</a></td></tr>
+      <tr><td>Incumbents</td><td><a href="https://www.topstep.com/blog/best-free-trading-community">Topstep community</a> · <a href="https://help.topstep.com/en/articles/11647308-topsteptv">TopstepTV</a> · <a href="https://discord.com/servers/fundednext-945622549373526056">FundedNext Discord</a> · <a href="https://integratrade.com/trading-desk/">Integra Trade</a> · <a href="https://globaltradingplus.com/en/vtf">Global Trading Plus VTF</a> · <a href="https://convergenttrading.com/trading-floor/">Convergent</a> · <a href="https://www.tradelo.com/virtual-trading/">Tradelo</a></td></tr>
+      <tr><td>Virtual office decline</td><td><a href="https://sacra.com/chat/h/f1c1c17b-9051-46ec-aa14-6cd94e3aec7d/">Sacra: virtual office collapse</a></td></tr>
+      <tr><td>Funded Tape engagement</td><td>Live query of <code>funded_tape.editions</code>, <code>source_votes</code> and <code>source_submissions</code> (blackout-clock Supabase), 2026-12-15</td></tr>
+    </table>
+    <div class="info-box"><strong>Limits:</strong> FocusTown's live counter, its rating and Focusmate's numbers come from the companies themselves. The Korea chart figure is from one third-party article. Google Play download counts could not be retrieved. Beehiiv subscriber and open numbers were not checked, because only site engagement is in the DB.</div>
+  </div>
+
+  <footer>
+    LEDOO FORTUNE FINANCIAL INC. · Funded Tape research · 2026-12-15
+  </footer>
+
+</div>
+</body>
+</html>

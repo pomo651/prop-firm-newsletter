@@ -61,8 +61,9 @@ Two teams work in this repo: **FT-grok** (the Grok bots above) and the **local F
 - `editions/` — newsletter issues. `editions/2026-10-26_11-01-demo.txt` is a practice draft that was never sent. FINAL drafts of weekly editions #1–#3 are here too (no confirmed send on record; see [`cutoffs.md`](cutoffs.md)); see **Archive / newsletter files**.
 - `research/` — background notes. `research/platform-pricing-2026-11-03.txt` is the platform check that chose Beehiiv's free plan.
 - `scripts/` — helpers. `scripts/build_html.py` generates the plan HTML. Edition and screenshot builders live here too.
-- `site/` — the Funded Tape website (Next.js on Vercel). See **Website** and **Admin** below.
-- `supabase/migrations/` — database schema for the website.
+- `site/` — the Funded Tape website (Next.js on Vercel). See **Website**, **Admin** and **Trading Desk** below.
+- `docs/desk/` — Trading Desk PRD, architecture and design records (moved from blackout-clock on Dec 15, 2026).
+- `supabase/migrations/` — database schema for the website. `supabase/cron/desk_check_ins.sql` — the Trading Desk check-in job (run by hand).
 - `designs/`, `video/`, `proposals/`, `reports/` — template explorations, the Shorts pipeline, strategy proposals, and status reports. See **Archive / newsletter files**.
 - `funded-tape-template.html`, `cutoffs.md`, `send-schedule.md` — the Design B email template and the old weekly window/send schedule.
 
@@ -111,11 +112,11 @@ The top bar has these four pages (the bottom bar repeats them). The admin (below
 2. Editions are posted as `draft`. Only the owner publishes one, so "nothing goes out until the owner approves" still holds on the site.
 3. The newsletter is **daily** (owner confirmed Nov 25, 2026). The `editions/*.txt|md` files remain the working drafts. Post the final version to `/api/bot/editions` too.
 
-**Database.** Supabase project `blackout-clock` (ref `fqgryxjuecjgelcjdvmq`), schema `funded_tape` (tables `sources`, `items`, `editions`). The site never touches blackout-clock's own tables. It reaches the data only through `public.ft_*` functions, which only the server key can call. Schema: `supabase/migrations/20261125000000_funded_tape_site.sql`.
+**Database.** Supabase project `blackout-clock` (ref `fqgryxjuecjgelcjdvmq`), schema `funded_tape` (tables `sources`, `items`, `editions`). The newsletter pages never touch blackout-clock's own tables; only Trading Desk (`/desk`) uses its `desk_*` tables (see **Trading Desk**). It reaches the data only through `public.ft_*` functions, which only the server key can call. Schema: `supabase/migrations/20261125000000_funded_tape_site.sql`.
 
 **Seeded data.** 71 sources from the plan's source map, plus the 13 source links and 5 picks from the demo edition. The demo edition itself (dated 2026-11-01) is stored as a **draft**, because it was never approved.
 
-**Env vars** (Vercel production + preview, and `site/.env.local` locally; names in `site/.env.example`): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `BOT_TOKEN`, `PREVIEW_KEY`, `OWNER_KEY`, `FT_JOB_SECRET`, `RESEND_API_KEY`, `NOTIFY_EMAIL`, `VOTE_SALT`.
+**Env vars** (Vercel production + preview, and `site/.env.local` locally; names in `site/.env.example`): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `BOT_TOKEN`, `PREVIEW_KEY`, `OWNER_KEY`, `FT_JOB_SECRET`, `RESEND_API_KEY`, `NOTIFY_EMAIL`, `VOTE_SALT`. Trading Desk adds `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `DESK_JOB_SECRET`, `ANTHROPIC_API_KEY`.
 
 **Run locally:** `cd site && npm install && npm run dev`. **Deploy:** merging to `main` deploys to production automatically. Vercel's root directory is `site`; every PR gets a preview deploy.
 
@@ -139,6 +140,23 @@ The site's source registry is the source of truth for where FT-grok looks and ho
 - **Readers.** Upvotes and suggestions need no account. Both go through Vercel BotID (basic) and per-browser / per-network limits; only salted hashes are stored (`VOTE_SALT`). FT-PM decides suggestions through `POST /api/bot/submissions` with a public reason.
 - **Bot API.** New: `GET /api/bot/registry`, `GET /api/bot/ranking?date=|week=`, `GET`/`POST /api/bot/submissions`; items accept `source_id`, `verified`, `impact_adj`, `impact_reason`, `expires_at`; sources accept `status`, `channel_tier`, `firm`, `affiliate`; editions accept `override_reason`. An item without `source_id` is matched to a source by its URL; an unknown channel becomes a pending source.
 - **Migration:** `supabase/migrations/20261214000000_funded_tape_source_registry.sql` (applied Dec 14, 2026; it linked all 204 existing items to a source and added 50 channels the bots had used as sources, 16 of them activated because FT-PM had already picked from them).
+
+## Trading Desk (added Dec 15, 2026)
+
+A free online office for traders at **`/desk`**: sit at a desk on a 3D trading floor, log every trade as planned or not, check your own rules before you stop, and build a streak. It was DeskHQ in the blackout-clock repo; pomo651 had it moved in and restyled to match this site (Dec 15, 2026). Research and plan: `research/trading-tower-research-2026-12-15.html`, `plan/trading-desk-merge-plan-2026-12-15.html`.
+
+| | |
+|---|---|
+| Pages | `/desk` (landing), `/desk/office`, `/desk/journal`, `/desk/rules`, `/desk/streaks` (public), `/desk/me`, `/desk/login` (Google) |
+| Code | `site/app/desk/`, `site/desk/`, `site/app/api/desk/`, `site/proxy.ts` (runs on `/desk` only), `site/public/deskhq/`, `site/public/sw.js` |
+| Look | Funded Tape tokens: light/dark and the orange/green accent apply. Spec: `site/DESIGN.md` §7 |
+| Data | `desk_*` tables in the same Supabase project, created by blackout-clock's migrations (they stay there). Users write their own trades, rules and chat; the database enforces the rules (locked trades, no deletes, stop gate) |
+| Jobs | pg_cron `deskhq-check-ins-tick` → `/api/desk/check-ins` (`supabase/cron/desk_check_ins.sql`) |
+| Tests | `cd site && npm test`; database rules: `site/scripts/test-deskhq-db.sh` |
+| Old URLs | blackout-clock.vercel.app `/`, `/office`, `/journal`, `/rules`, `/leaderboard`, `/me`, `/login` redirect here |
+| Docs | `docs/desk/PRD.md`, `docs/desk/ARCHITECTURE.md` |
+
+**For FT-grok:** nothing changes in your work. The desk has no bot API and FT-grok doesn't write to `desk_*`. Community rule on every desk page: no trade calls, signals, copy trading or group trading.
 
 ## Archive / newsletter files
 

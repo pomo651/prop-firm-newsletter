@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeskHQ 大厅原型 · 方案 1</title>
+<!-- Prototype for docs/deskhq/floor-2.5d.html, option 1 (three.js + orthographic isometric camera).
+     Plain geometry stands in for the Kenney CC0 models. Needs internet for three.js from jsDelivr. -->
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #fafaf8;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; color: #1a1a1a; }
+  canvas { display: block; }
+  .panel { position: fixed; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px 16px; font-size: 14px; line-height: 1.6; }
+  #help { top: 16px; left: 16px; max-width: 320px; }
+  #status { top: 16px; right: 16px; }
+  #hint { bottom: 24px; left: 50%; transform: translateX(-50%); display: none; font-weight: 600; }
+  #toast { bottom: 80px; left: 50%; transform: translateX(-50%); display: none; background: #f0fdf4; border-color: #86efac; }
+  kbd { background: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 4px; padding: 0 6px; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; }
+  .muted { color: #6b7280; font-size: 13px; }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }</script>
+</head>
+<body>
+<div id="help" class="panel">
+  <strong>DeskHQ 大厅原型 · 方案 1</strong><br>
+  <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> 或 <kbd>WASD</kbd> 走动（一次一格）<br>
+  走到<strong>你的工位 07</strong>（黄色箭头）前面的椅子位，按 <kbd>Enter</kbd> 坐下上班<br>
+  <kbd>Esc</kbd> 下班站起来<br>
+  <span class="muted">白模原型：方块代替正式的 Kenney 模型。另外 5 个同事是假数据。</span>
+</div>
+<div id="status" class="panel">你：<strong id="me-state">未上班</strong></div>
+<div id="hint" class="panel"></div>
+<div id="toast" class="panel"></div>
+
+<script type="module">
+import * as THREE from 'three';
+
+// ---- Map: 20 x 14 tiles. x = column (left→right), z = row (back→front). ----
+const W = 20, H = 14;
+const blocked = new Set();
+const key = (x, z) => `${x},${z}`;
+const block = (x, z) => blocked.add(key(x, z));
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xfafaf8);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+// Orthographic camera at the classic isometric angle, fixed on the whole floor.
+const center = new THREE.Vector3(W / 2 - 0.5, 0, H / 2 - 0.5);
+const camera = new THREE.OrthographicCamera();
+camera.position.copy(center).add(new THREE.Vector3(18, 18, 18));
+camera.lookAt(center);
+function resize() {
+  const aspect = innerWidth / innerHeight, view = 10;
+  camera.left = -view * aspect; camera.right = view * aspect; camera.top = view; camera.bottom = -view;
+  camera.near = -100; camera.far = 200; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+}
+addEventListener('resize', resize); resize();
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0xd6d3cc, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.4);
+sun.position.set(center.x - 8, 20, center.z + 12); sun.target.position.copy(center);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16 });
+scene.add(sun, sun.target);
+
+const mat = (c, extra = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, ...extra });
+function box(w, h, d, color, x, y, z) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color));
+  m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; scene.add(m); return m;
+}
+
+// Text label as a sprite (name tags, room names).
+function label(text, { size = 0.5, bg = 'rgba(255,255,255,0.92)', fg = '#1a1a1a' } = {}) {
+  const c = document.createElement('canvas'), g = c.getContext('2d'), px = 48;
+  g.font = `600 ${px}px -apple-system, "PingFang SC", sans-serif`;
+  const w = Math.ceil(g.measureText(text).width) + 40; c.width = w; c.height = px + 28;
+  g.font = `600 ${px}px -apple-system, "PingFang SC", sans-serif`;
+  g.fillStyle = bg; g.beginPath(); g.roundRect(0, 0, c.width, c.height, 18); g.fill();
+  g.fillStyle = fg; g.textBaseline = 'middle'; g.fillText(text, 20, c.height / 2 + 2);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
+  s.scale.set(size * c.width / c.height, size, 1); s.renderOrder = 10; return s;
+}
+
+// ---- Floors ----
+function floor(x0, z0, x1, z1, color) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0 + 1, z1 - z0 + 1), mat(color));
+  m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2); m.receiveShadow = true; scene.add(m);
+}
+floor(0, 0, 8, 4, 0xe9dcc6);    // tea room: warm wood
+floor(10, 0, 19, 4, 0xdfe5ec);  // meeting room: cool grey-blue
+floor(0, 5, 19, 13, 0xeceae4);  // trading floor
+floor(9, 0, 9, 4, 0xd9d6cf);
+
+// ---- Walls (back + left outer walls, plus inner walls with doors) ----
+const WALL = 0xf4f1ea, WALL_H = 1.6;
+box(W, WALL_H, 0.2, WALL, W / 2 - 0.5, WALL_H / 2, -0.6);
+box(0.2, WALL_H, H, WALL, -0.6, WALL_H / 2, H / 2 - 0.5);
+for (let z = 0; z <= 4; z++) { box(0.2, 1.0, 1, WALL, 9, 0.5, z); block(9, z); }
+for (let x = 0; x < W; x++) {
+  if (x === 4 || x === 15) continue;            // doors
+  box(1, 1.0, 0.2, WALL, x, 0.5, 4.6);
+}
+// Wall between rooms and floor blocks row 4→5 except at doors.
+const wallEdges = new Set(); for (let x = 0; x < W; x++) if (x !== 4 && x !== 15) wallEdges.add(x);
+
+// ---- Tea room ----
+for (let x = 0; x <= 2; x++) { box(1, 0.9, 0.9, 0x8b6f4e, x, 0.45, 0); block(x, 0); }
+box(0.4, 0.5, 0.4, 0x2f2f2f, 1, 1.15, 0);                  // coffee machine
+box(2, 0.45, 0.9, 0x6b8f71, 6.5, 0.25, 3); block(6, 3); block(7, 3);   // sofa
+box(2, 0.5, 0.25, 0x5a7d61, 6.5, 0.6, 3.35);
+const tTable = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.7, 24), mat(0xffffff));
+tTable.position.set(4, 0.35, 2); tTable.castShadow = true; scene.add(tTable); block(4, 2);
+const teaLbl = label('☕ 茶水间', { size: 0.7 }); teaLbl.position.set(4, 2.4, 0.5); scene.add(teaLbl);
+
+// ---- Meeting room ----
+box(6, 0.75, 1.2, 0xffffff, 14.5, 0.38, 2); for (let x = 12; x <= 17; x++) block(x, 2);
+for (let x = 12; x <= 17; x++) { box(0.5, 0.5, 0.5, 0x9aa5b1, x, 0.25, 1.1); box(0.5, 0.5, 0.5, 0x9aa5b1, x, 0.25, 2.9); }
+box(3, 1.1, 0.08, 0xffffff, 14.5, 1.2, -0.45);           // whiteboard
+const topic = label('今日话题：你怎么处理连亏？', { size: 0.42 }); topic.position.set(14.5, 1.25, -0.3); scene.add(topic);
+const meetLbl = label('📋 会议室', { size: 0.7 }); meetLbl.position.set(14.5, 2.6, 0.5); scene.add(meetLbl);
+
+// ---- Leaderboard pillar ----
+box(2, 1.8, 1.6, 0xffffff, 9.5, 0.9, 8.5); block(9, 8); block(10, 8); block(9, 9); block(10, 9);
+const lb = label('🏆 Streak 榜  Mia 21 · Alex 12 · Leo 9', { size: 0.42 }); lb.position.set(9.5, 2.3, 8.5); scene.add(lb);
+
+// ---- 20 desks: rows z=6 and z=10, columns 2–6 and 13–17. Chair tile is in front (z+1). ----
+const desks = [];
+const deskCols = [2, 3, 4, 5, 6, 13, 14, 15, 16, 17];
+[6, 10].forEach((dz, row) => deskCols.forEach((dx, i) => {
+  const id = row * 10 + i + 1;
+  const top = box(0.95, 0.08, 0.7, 0xc9a77c, dx, 0.74, dz);
+  box(0.08, 0.72, 0.6, 0x8a7158, dx - 0.4, 0.36, dz); box(0.08, 0.72, 0.6, 0x8a7158, dx + 0.4, 0.36, dz);
+  const screen = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.38, 0.04), mat(0x1f2937, { emissive: 0x000000 }));
+  screen.position.set(dx, 1.03, dz - 0.18); screen.castShadow = true; scene.add(screen);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 12), mat(0x999999, { emissive: 0x000000 }));
+  bulb.position.set(dx + 0.35, 1.05, dz - 0.15); scene.add(bulb);
+  box(0.03, 0.28, 0.03, 0x555555, dx + 0.35, 0.92, dz - 0.15);
+  const chair = box(0.5, 0.45, 0.5, 0x4b5563, dx, 0.23, dz + 1);
+  const light = new THREE.PointLight(0xffd27a, 0, 3.2); light.position.set(dx + 0.3, 1.4, dz + 0.2); scene.add(light);
+  const num = label(String(id).padStart(2, '0'), { size: 0.32, bg: 'rgba(243,244,246,0.95)', fg: '#6b7280' });
+  num.position.set(dx, 0.2, dz + 0.45); scene.add(num);
+  block(dx, dz);
+  desks.push({ id, x: dx, z: dz, chairX: dx, chairZ: dz + 1, screen, bulb, light, chair, owner: null, tag: null });
+}));
+const deskAtChair = (x, z) => desks.find(d => d.chairX === x && d.chairZ === z);
+
+function setDeskOn(d, on, name, planned) {
+  d.light.intensity = on ? 6 : 0;
+  d.screen.material.emissive.setHex(on ? 0x3b82f6 : 0x000000); d.screen.material.emissiveIntensity = on ? 0.9 : 0;
+  d.bulb.material.emissive.setHex(on ? 0xffd27a : 0x000000); d.bulb.material.emissiveIntensity = on ? 2 : 0;
+  if (d.tag) { scene.remove(d.tag); d.tag = null; }
+  if (on) { d.tag = label(`${name} · ${planned}`, { size: 0.36 }); d.tag.position.set(d.x, 2.25, d.z + 1); scene.add(d.tag); }
+}
+
+// ---- Avatars ----
+function avatar(color) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.42, 6, 12), mat(color)); body.position.y = 0.55; body.castShadow = true;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 16), mat(0xf2d3b3)); head.position.y = 1.05; head.castShadow = true;
+  const eye = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.05, 0.02), mat(0x1a1a1a)); eye.position.set(0, 1.07, 0.18);
+  g.add(body, head, eye); g.userData.body = body; scene.add(g); return g;
+}
+function sitAt(av, d) { av.position.set(d.chairX, 0.22, d.chairZ - 0.05); av.rotation.y = Math.PI; }
+
+// Five invented colleagues already at work.
+[[2, 'Alex', 0xef4444, '2/2 planned'], [5, 'Sam', 0x10b981, '1/1 planned'], [11, 'Mia', 0x8b5cf6, '3/3 planned'],
+ [14, 'Leo', 0xf59e0b, '0/0 planned'], [18, 'Kai', 0x0ea5e9, '1/2 planned']].forEach(([id, name, color, planned]) => {
+  const d = desks[id - 1]; d.owner = name; sitAt(avatar(color), d); setDeskOn(d, true, name, planned);
+});
+
+// Me: start at the entrance; my desk is 07.
+const MY_DESK = desks[6];
+const me = avatar(0x2563eb);
+const meTag = label('你', { size: 0.4, bg: 'rgba(37,99,235,0.95)', fg: '#ffffff' }); scene.add(meTag);
+let tile = { x: 10, z: 13 }; me.position.set(tile.x, 0, tile.z);
+const marker = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.45, 4), mat(0xf59e0b, { emissive: 0xf59e0b, emissiveIntensity: 0.6 }));
+marker.rotation.x = Math.PI; scene.add(marker);
+
+// ---- Movement: one tile per step, smooth tween, collision with blocked tiles and the room wall line. ----
+let moving = null, seated = null, queued = null;   // queued: a key tapped mid-step, played after it
+const held = new Set();
+const DIRS = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
+function canStep(x, z, nx, nz) {
+  if (nx < 0 || nz < 0 || nx >= W || nz >= H) return false;
+  if (blocked.has(key(nx, nz))) return false;
+  if (desks.some(d => d.owner && d.chairX === nx && d.chairZ === nz)) return false;   // someone sits there
+  const crossesWall = (z === 4 && nz === 5) || (z === 5 && nz === 4);
+  if (crossesWall && wallEdges.has(x)) return false;
+  return true;
+}
+function tryStep() {
+  if (moving || seated) return;
+  const code = [...held].reverse().find(k => DIRS[k]) || queued; queued = null; if (!code) return;
+  const [dx, dz] = DIRS[code], nx = tile.x + dx, nz = tile.z + dz;
+  me.rotation.y = Math.atan2(dx, dz);
+  if (!canStep(tile.x, tile.z, nx, nz)) return;
+  moving = { from: new THREE.Vector3(tile.x, 0, tile.z), to: new THREE.Vector3(nx, 0, nz), t: 0 };
+  tile = { x: nx, z: nz };
+}
+
+const $ = id => document.getElementById(id);
+function toast(text) { const t = $('toast'); t.textContent = text; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 2600); }
+function updateHint() {
+  const d = deskAtChair(tile.x, tile.z), h = $('hint');
+  if (seated) { h.style.display = 'block'; h.textContent = `上班中 · 工位 ${String(seated.id).padStart(2, '0')} · 按 Esc 下班`; return; }
+  if (d && !moving) {
+    h.style.display = 'block';
+    h.textContent = d.owner ? `工位 ${String(d.id).padStart(2, '0')} 已有人：${d.owner}` : `按 Enter 开始上班 · 工位 ${String(d.id).padStart(2, '0')}${d === MY_DESK ? '（你的工位）' : ''}`;
+  } else h.style.display = 'none';
+}
+
+addEventListener('keydown', e => {
+  if (DIRS[e.code]) { e.preventDefault(); held.delete(e.code); held.add(e.code); if (moving) queued = e.code; else tryStep(); }
+  if (e.code === 'Enter' && !seated && !moving) {
+    const d = deskAtChair(tile.x, tile.z);
+    if (d && !d.owner) {
+      seated = d; d.owner = 'me'; sitAt(me, d); setDeskOn(d, true, '你', '0/0 planned');
+      $('me-state').textContent = `上班中 · 工位 ${String(d.id).padStart(2, '0')}`;
+      toast('坐下了：台灯亮起，work session 开始（正式版会在这里调用 start_session）');
+    }
+  }
+  if (e.code === 'Escape' && seated) {
+    const d = seated; seated = null; d.owner = null; setDeskOn(d, false);
+    me.position.set(d.chairX, 0, d.chairZ); me.rotation.y = 0;
+    $('me-state').textContent = '未上班';
+    toast('下班了（正式版这里先弹出 Stop gate：补 W/L、R，勾选规则）');
+  }
+  updateHint();
+});
+addEventListener('keyup', e => held.delete(e.code));
+
+// ---- Loop ----
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = clock.getDelta(), t = clock.elapsedTime;
+  if (moving) {
+    moving.t = Math.min(1, moving.t + dt / 0.16);
+    me.position.lerpVectors(moving.from, moving.to, moving.t);
+    me.userData.body.position.y = 0.55 + Math.abs(Math.sin(moving.t * Math.PI)) * 0.06;
+    if (moving.t === 1) { moving = null; updateHint(); tryStep(); }
+  }
+  meTag.position.set(me.position.x, me.position.y + 1.65, me.position.z);
+  marker.visible = !MY_DESK.owner;
+  marker.position.set(MY_DESK.x, 2.0 + Math.sin(t * 3) * 0.12, MY_DESK.z); marker.rotation.y = t;
+  renderer.render(scene, camera);
+});
+updateHint();
+</script>
+</body>
+</html>

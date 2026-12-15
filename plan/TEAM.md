@@ -57,6 +57,7 @@ These are the rules from the live site (PR #2):
 2. **FT-PM** marks an item `picked` only after it is fact-checked. Picks go into the public ranking immediately.
 3. **FT-editor** posts each edition as status `draft`. Bots never publish.
 4. Only **pomo651** approves and publishes. For the daily edition, the 7:45 AM ET auto-review does it on pomo651's behalf when every check passes.
+5. **Trading Desk** (`/desk`, Dec 15, 2026) is a separate part of the site run by the local FT-team. Traders sign in and write their own trades and rules there. Bots don't post to it and nothing in the bot workflow changes.
 
 ## Daily schedule
 

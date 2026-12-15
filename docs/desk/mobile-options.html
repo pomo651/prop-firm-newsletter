@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DeskHQ 手机端方案</title>
+  <style>
+    :root {
+      --bg: #fafaf8;
+      --surface: #ffffff;
+      --text: #1a1a1a;
+      --muted: #6b7280;
+      --accent: #2563eb;
+      --border: #e5e7eb;
+      --done: #059669;
+      --progress: #d97706;
+      --blocked: #dc2626;
+      --killed: #6b7280;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 40px 20px;
+    }
+    .container { max-width: 1100px; margin: 0 auto; }
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 32px;
+      margin-bottom: 24px;
+    }
+    h1 { font-size: 32px; margin-bottom: 4px; letter-spacing: -0.02em; }
+    h2 { font-size: 22px; margin: 28px 0 14px; letter-spacing: -0.01em; }
+    h3 { font-size: 16px; margin: 16px 0 8px; }
+    h4 { font-size: 14px; margin: 12px 0 6px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .meta { color: var(--muted); font-size: 14px; margin-top: 8px; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 16px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+    .badge-draft { background: #fef3c7; color: #92400e; }
+    .badge-done { background: #d1fae5; color: #065f46; }
+    .badge-progress { background: #fed7aa; color: #9a3412; }
+    .badge-blocked { background: #fee2e2; color: #991b1b; }
+    .badge-killed { background: #e5e7eb; color: #4b5563; }
+    .badge-unknown { background: #ddd6fe; color: #5b21b6; }
+    .badge-blue { background: #dbeafe; color: #1e40af; }
+    .north-star {
+      background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+      border: 1px solid #bae6fd;
+      padding: 20px;
+      border-radius: 10px;
+      margin: 16px 0;
+      font-size: 16px;
+      line-height: 1.7;
+    }
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      margin: 12px 0;
+    }
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { background: #f9fafb; font-weight: 600; font-size: 13px; }
+    .phase {
+      border-left: 4px solid var(--accent);
+      padding: 4px 0 4px 20px;
+      margin: 24px 0;
+    }
+    .phase-header { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; flex-wrap: wrap; }
+    .phase-title { font-size: 18px; font-weight: 600; }
+    .phase-meta { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+    .scope-list {
+      list-style: none;
+      padding: 0;
+      margin: 8px 0;
+    }
+    .scope-list li {
+      padding: 5px 0 5px 26px;
+      position: relative;
+      font-size: 14px;
+    }
+    .scope-list li::before {
+      position: absolute;
+      left: 0;
+      top: 5px;
+      font-weight: 700;
+    }
+    .scope-in li::before { content: "✓"; color: var(--done); }
+    .scope-out li::before { content: "✗"; color: var(--killed); }
+    .question {
+      background: #fffbeb;
+      border-left: 4px solid #f59e0b;
+      padding: 14px 18px;
+      margin: 12px 0;
+      border-radius: 0 8px 8px 0;
+    }
+    .question-q { font-weight: 600; margin-bottom: 6px; font-size: 15px; }
+    .question-rec { color: #4b5563; font-size: 13px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    code {
+      background: #f3f4f6;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 13px;
+    }
+    .warn-box {
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: #fee2e2;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #991b1b;
+    }
+    .info-box {
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: #eff6ff;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #1e40af;
+      border-left: 4px solid #2563eb;
+    }
+    .ascii-box {
+      background: #f3f4f6;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 20px;
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 13px;
+      line-height: 1.7;
+      overflow-x: auto;
+      white-space: pre;
+      margin: 12px 0;
+    }
+    .verdict-box {
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin: 12px 0;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+    footer {
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+      padding: 24px 0;
+    }
+    @media (max-width: 720px) {
+      body { padding: 16px 8px; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    /* ---- Phone mockups only (Jason asked to see the UI). DeskHQ app colors from app/(deskhq)/desk.css. ---- */
+    .m-row { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; margin: 16px 0 8px; }
+    .m-cap { width: 250px; font-size: 13px; color: var(--muted); margin-top: 8px; text-align: center; }
+    .m-phone { width: 250px; height: 520px; border: 8px solid #1d2433; border-radius: 34px; background: #fff; position: relative; overflow: hidden; font-size: 11px; color: #1d2433; line-height: 1.35; }
+    .m-phone::before { content: ""; position: absolute; top: 6px; left: 50%; transform: translateX(-50%); width: 70px; height: 16px; background: #1d2433; border-radius: 10px; z-index: 5; }
+    .m-head { display: flex; justify-content: space-between; align-items: center; padding: 28px 12px 6px; }
+    .m-brand { font-weight: 800; font-size: 14px; } .m-brand b { color: #0b7a5e; }
+    .m-acc { background: #f4f6f8; border-radius: 999px; padding: 3px 8px 3px 3px; font-weight: 600; display: inline-flex; gap: 4px; align-items: center; }
+    .m-face { width: 16px; height: 16px; border-radius: 50%; background: #0b7a5e; color: #fff; display: inline-grid; place-items: center; font-size: 9px; font-weight: 800; }
+    .m-body { padding: 0 12px; }
+    .m-h { font-size: 17px; font-weight: 800; margin: 6px 0; }
+    .m-eyebrow { font-size: 8px; text-transform: uppercase; letter-spacing: 0.1em; color: #6b7280; font-weight: 700; }
+    .m-card { border: 1px solid #e6e8ec; border-radius: 12px; padding: 9px; margin-bottom: 8px; background: #fff; }
+    .m-card.tint { background: #f4f6f8; border-color: transparent; }
+    .m-card.go { background: #e6f3ee; border-color: #0b7a5e; }
+    .m-card.social { background: #f1edfc; border-color: transparent; }
+    .m-btn { display: block; text-align: center; border-radius: 10px; padding: 7px; font-weight: 700; margin-top: 6px; border: 1px solid #e6e8ec; background: #fff; }
+    .m-btn.go { background: #0b7a5e; color: #fff; border-color: #0b7a5e; }
+    .m-btn.social { background: #6a4fd1; color: #fff; border-color: #6a4fd1; }
+    .m-muted { color: #6b7280; }
+    .m-seg { display: flex; background: #f4f6f8; border-radius: 999px; padding: 2px; margin-bottom: 6px; }
+    .m-seg span { flex: 1; text-align: center; padding: 3px; border-radius: 999px; }
+    .m-seg span.on { background: #1d2433; color: #fff; font-weight: 700; }
+    .m-list div { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px solid #f0f1f3; }
+    .m-tabs { position: absolute; left: 0; right: 0; bottom: 0; display: flex; border-top: 1px solid #e6e8ec; background: #fff; padding: 4px 0 10px; align-items: flex-end; }
+    .m-tabs span { flex: 1; text-align: center; font-size: 8px; color: #6b7280; }
+    .m-tabs span i { display: block; font-style: normal; font-size: 13px; }
+    .m-tabs span.on { color: #1d2433; font-weight: 700; }
+    .m-tabs .plus i { width: 30px; height: 24px; margin: 0 auto; border-radius: 9px; background: #0b7a5e; color: #fff; font-weight: 700; line-height: 24px; }
+    .m-sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 18px 18px 0 0; box-shadow: 0 -8px 24px rgb(0 0 0 / 0.18); padding: 8px 12px 14px; z-index: 4; }
+    .m-sheet::before { content: ""; display: block; width: 30px; height: 4px; border-radius: 2px; background: #e6e8ec; margin: 0 auto 6px; }
+    .m-dim { position: absolute; inset: 0; background: rgb(29 36 51 / 0.35); z-index: 3; }
+    /* seat map */
+    .m-rooms { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+    .m-room { border-radius: 10px; padding: 6px; font-weight: 700; }
+    .m-room small { display: block; font-weight: 400; color: #6b7280; }
+    .m-room.tea { background: #f1edfc; }
+    .m-room.meet { background: #f4f6f8; }
+    .m-floor { background: #f3ead9; border-radius: 12px; padding: 6px; }
+    .m-table { display: flex; gap: 4px; align-items: center; margin: 4px 0; }
+    .m-table .wood { flex: none; width: 6px; align-self: stretch; background: #d6b98a; border-radius: 3px; }
+    .m-seat { flex: 1; height: 34px; border-radius: 9px; display: grid; place-items: center; font-weight: 700; font-size: 9px; text-align: center; line-height: 1.1; }
+    .m-seat.free { border: 1.5px dashed #9ca3af; color: #6b7280; background: rgb(255 255 255 / 0.6); }
+    .m-seat.taken { background: #fff; border: 1px solid #e6e8ec; }
+    .m-seat.taken b { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; color: #fff; font-size: 9px; }
+    .m-seat.mine { background: #0b7a5e; color: #fff; box-shadow: 0 0 0 3px #e6f3ee, 0 0 0 4px #0b7a5e; }
+    .m-seat.pick { border: 2px solid #0b7a5e; background: #e6f3ee; color: #0b7a5e; }
+    .m-board { text-align: center; font-size: 8px; color: #6b7280; margin: 2px 0; }
+    /* top-down mini floor for C / D */
+    .m-iso { position: relative; height: 230px; background: #f3ead9; border-radius: 10px; margin: 0 0 6px; overflow: hidden; }
+    .m-iso .r { position: absolute; border: 2px solid #3b4252; background: rgb(255 255 255 / 0.35); font-size: 8px; padding: 2px 4px; color: #3b4252; font-weight: 700; }
+    .m-iso .t { position: absolute; height: 10px; background: #d6b98a; border-radius: 3px; }
+    .m-iso .p { position: absolute; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; }
+    .m-iso .me { background: #0b7a5e; }
+    .m-iso .path { position: absolute; border-top: 2px dashed #0b7a5e; }
+    .m-iso .tap { position: absolute; font-size: 18px; }
+    .m-iso .ring { position: absolute; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #0b7a5e; background: rgb(11 122 94 / 0.15); }
+    .m-pad { position: absolute; left: 14px; bottom: 58px; width: 84px; height: 84px; border-radius: 50%; background: rgb(29 36 51 / 0.08); border: 2px solid rgb(29 36 51 / 0.15); display: grid; place-items: center; font-size: 15px; color: #1d2433; }
+    .m-pad .knob { width: 34px; height: 34px; border-radius: 50%; background: #1d2433; opacity: 0.75; }
+    .m-pad span { position: absolute; font-size: 10px; }
+    .m-abtn { position: absolute; right: 16px; bottom: 74px; width: 54px; height: 54px; border-radius: 50%; background: #0b7a5e; color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 10px; text-align: center; line-height: 1.1; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>DeskHQ 手机端方案</h1>
+    <div class="meta">2026-11-12 · Claude · 给 Jason 拍板用，拍板后统一改代码</div>
+    <div class="meta">
+      <span class="badge badge-done">已定 · 方案 B</span>
+      Jason 2026-11-12 选了方案 B（选座开工），Blackout 残留一起修了；已上线
+    </div>
+  </header>
+
+  <div class="section">
+    <h2>结论先说</h2>
+    <div class="north-star">
+      <strong>推荐方案 B「选座开工」：</strong>手机上不走路，也不放方向键。打开 Office 看到一张<strong>简化的楼层座位图</strong>（像电影院选座），
+      点一个空工位 →「在 07 号工位开工」。茶水间 / 会议室是两张卡片，点一下进入。
+      电脑上那个 3D 楼层里，你的小人照样坐在 07 号工位上，别人看得到。<br>
+      <strong>另外，「手机显示 Blackout 的 tab」是真 bug，和方案无关，先修。</strong>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>1. Bug：手机上为什么还是 Blackout Clock</h2>
+    <p>我在线上抓了证据（<code>curl https://blackout-clock.vercel.app/manifest.webmanifest</code>）。网页本身已经是 DeskHQ（标题 <code>DeskHQ</code>，底部 tab 是 Office / Journal / + / Rules / Streaks），
+      但 <strong>PWA 清单（“添加到主屏幕”用的那个文件）还是老产品的</strong>：</p>
+    <table>
+      <tr><th style="width:22%">位置</th><th style="width:34%">线上现在的值</th><th>后果</th></tr>
+      <tr><td><code>app/manifest.ts</code> name</td><td><code>Blackout Clock</code></td><td>主屏幕图标下面写着 Blackout Clock</td></tr>
+      <tr><td><code>app/manifest.ts</code> start_url</td><td><code>/hidden/clock</code></td><td><strong>从主屏幕图标打开 → 直接进老的 Blackout Clock，底部是 Now / Today / Week / Accounts 四个老 tab</strong>（<code>app/hidden/app-shell.tsx</code>）</td></tr>
+      <tr><td><code>app/manifest.ts</code> description / 颜色</td><td>“Which of your prop accounts…”，<code>#f4f1ea</code></td><td>老文案、老米色启动屏</td></tr>
+      <tr><td><code>public/icons/icon-192/512.png</code></td><td>Blackout 的几何图标</td><td>主屏幕图标是老的</td></tr>
+      <tr><td><code>app/favicon.ico</code></td><td>Blackout 的图标</td><td>浏览器标签页小图标是老的</td></tr>
+      <tr><td><code>public/sw.js</code></td><td>推送兜底标题 “Blackout Clock”，点开去 <code>/hidden/clock</code></td><td>DeskHQ 现在不发推送，暂时没影响；以后加推送要改</td></tr>
+    </table>
+    <h4>修法（统一改时做）</h4>
+    <ul class="scope-list scope-in">
+      <li>manifest 改成 DeskHQ：name / short_name <code>DeskHQ</code>，start_url <code>/office</code>，白色 <code>#ffffff</code>（和 DeskHQ layout 的 themeColor 一致）</li>
+      <li>换一套 DeskHQ 图标（192 / 512 / favicon / apple-touch-icon）</li>
+      <li><code>sw.js</code> 的兜底标题和默认跳转改成 DeskHQ / <code>/office</code></li>
+      <li>老 Blackout 的推送开关在 <code>/hidden</code> 里，<strong>不删</strong>（CLAUDE.md：老代码不删）</li>
+    </ul>
+    <div class="warn-box">iPhone 会把清单<strong>在“添加到主屏幕”那一刻</strong>存下来。修好以后，你手机上已有的那个图标要<strong>删掉再重新添加</strong>，才会变成 DeskHQ。</div>
+    <div class="info-box">如果你说的“Blackout tab”不是从主屏幕图标打开看到的，而是在 Safari 里直接打开网址看到的，告诉我是哪个网址 —— 那就是另一个问题，我再查。</div>
+  </div>
+
+  <div class="section">
+    <h2>2. 手机和电脑差在哪</h2>
+    <table>
+      <tr><th style="width:22%">维度</th><th style="width:30%">电脑</th><th style="width:30%">手机（iPhone 竖屏 390×844）</th><th>对设计的影响</th></tr>
+      <tr><td>楼层形状</td><td>20×14 横向，一屏放下</td><td>竖屏塞横向楼层 → 每格约 19px</td><td>一个工位 ≈ 19px，<strong>手指点不准</strong>（苹果建议 ≥ 44px）</td></tr>
+      <tr><td>输入</td><td>方向键 / WASD / Enter / Esc</td><td>只有触摸</td><td>需要触摸版的“走”或者干脆不走</td></tr>
+      <tr><td>3D 引擎</td><td>three.js 跑得动</td><td>能跑，但一直开着耗电发热</td><td>整个交易时段开 3D 不划算</td></tr>
+      <tr><td>屏幕空间</td><td>楼层 + 左侧面板同时在</td><td>一次只能看一样</td><td>楼层和「Today / 记一笔」要抢位置</td></tr>
+      <tr><td>现在的代码</td><td>3D 楼层 + 浮动面板</td><td><code>(pointer: coarse) 或 ≤760px</code> 就不加载楼层，只给 Start work 按钮 + 「Working now」列表</td><td>方案 A 就是现在的样子</td></tr>
+    </table>
+  </div>
+
+  <div class="section">
+    <h2>3. 四个方案，手机上长什么样</h2>
+
+    <div class="phase">
+      <div class="phase-header"><span class="phase-title">方案 A — 一键开工（现在线上的做法，稍加打磨）</span><span class="badge badge-done">已上线</span></div>
+      <div class="phase-meta">不走路 · 不选座 · 系统自动分一个空工位（PRD WORK-2）</div>
+      <div class="m-row">
+        <div>
+          <div class="m-phone">
+            <div class="m-head"><span class="m-brand">Desk<b>HQ</b></span><span class="m-acc"><span class="m-face">J</span>Jason</span></div>
+            <div class="m-body">
+              <div class="m-seg"><span class="on">📋 Today</span><span>💬 #floor</span></div>
+              <div class="m-h">Today</div>
+              <div class="m-card tint">
+                <div class="m-eyebrow">Not at work</div>
+                <div class="m-muted">One tap and you're at work.</div>
+                <div class="m-btn go">Start work</div>
+              </div>
+              <div class="m-eyebrow" style="margin-top:8px">Working now · 7</div>
+              <div class="m-list">
+                <div><span>🟢 Alex · Desk 03</span><span class="m-muted">2/2 planned</span></div>
+                <div><span>🟢 Priya · Desk 08</span><span class="m-muted">1/1 planned</span></div>
+                <div><span>🎧 Jordan · Desk 11</span><span class="m-muted">0/0</span></div>
+                <div><span>🟢 Maya · Desk 15</span><span class="m-muted">3/3 planned</span></div>
+              </div>
+            </div>
+            <div class="m-tabs"><span class="on"><i>🏢</i>Office</span><span><i>📓</i>Journal</span><span class="plus"><i>+</i>Log trade</span><span><i>📏</i>Rules</span><span><i>🏆</i>Streaks</span></div>
+          </div>
+          <div class="m-cap">A：点 Start work 就开工，工位系统分配</div>
+        </div>
+        <div style="flex:1; min-width:260px">
+          <table>
+            <tr><th>优点</th><th>缺点</th></tr>
+            <tr><td>最快：1 次点击开工<br>零学习成本<br>已经做完了</td><td>手机上完全感觉不到“办公室”<br>不能选工位、不能坐到朋友旁边<br>茶水间 / 会议室在手机上进不去（茶水间要走进门）</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-header"><span class="phase-title">方案 B — 选座开工（座位图，像电影院选座）</span><span class="badge badge-blue">推荐</span></div>
+      <div class="phase-meta">不走路 · 自己挑工位 · 房间是卡片 · 不加载 3D（2D 画的，很轻）</div>
+      <div class="m-row">
+        <div>
+          <div class="m-phone">
+            <div class="m-head"><span class="m-brand">Desk<b>HQ</b></span><span class="m-acc"><span class="m-face">J</span>Jason</span></div>
+            <div class="m-body">
+              <div class="m-seg"><span class="on">🏢 Floor</span><span>📋 Today</span><span>💬 #floor</span></div>
+              <div class="m-rooms">
+                <div class="m-room tea">☕ Tea room<small>🎙 2 talking · 2/8</small></div>
+                <div class="m-room meet">📋 Meeting room<small>Topic: your A+ setup</small></div>
+              </div>
+              <div class="m-floor">
+                <div class="m-table"><span class="m-seat taken"><b style="background:#e07a3f">A</b>01</span><span class="m-seat free">02</span><span class="m-seat taken"><b style="background:#3b82f6">P</b>03</span><span class="m-seat free">04</span><span class="m-seat free">05</span></div>
+                <div class="m-table"><span class="m-seat free">06</span><span class="m-seat mine">⭐<br>07</span><span class="m-seat taken"><b style="background:#a855f7">M</b>08</span><span class="m-seat free">09</span><span class="m-seat free">10</span></div>
+                <div class="m-board">🏆 Streak board</div>
+                <div class="m-table"><span class="m-seat taken"><b style="background:#1d2433">🎧</b>11</span><span class="m-seat free">12</span><span class="m-seat free">13</span><span class="m-seat free">14</span><span class="m-seat taken"><b style="background:#10b981">K</b>15</span></div>
+                <div class="m-table"><span class="m-seat free">16</span><span class="m-seat free">17</span><span class="m-seat free">18</span><span class="m-seat taken"><b style="background:#ef4444">R</b>19</span><span class="m-seat free">20</span></div>
+              </div>
+              <div class="m-muted" style="margin-top:5px">⭐ your last desk · dashed = free · tap a free desk</div>
+            </div>
+            <div class="m-tabs"><span class="on"><i>🏢</i>Office</span><span><i>📓</i>Journal</span><span class="plus"><i>+</i>Log trade</span><span><i>📏</i>Rules</span><span><i>🏆</i>Streaks</span></div>
+          </div>
+          <div class="m-cap">B1：打开 Office 就是座位图，你上次的 07 号有 ⭐</div>
+        </div>
+        <div>
+          <div class="m-phone">
+            <div class="m-head"><span class="m-brand">Desk<b>HQ</b></span><span class="m-acc"><span class="m-face">J</span>Jason</span></div>
+            <div class="m-body">
+              <div class="m-seg"><span class="on">🏢 Floor</span><span>📋 Today</span><span>💬 #floor</span></div>
+              <div class="m-rooms">
+                <div class="m-room tea">☕ Tea room<small>🎙 2 talking</small></div>
+                <div class="m-room meet">📋 Meeting room<small>Topic</small></div>
+              </div>
+              <div class="m-floor">
+                <div class="m-table"><span class="m-seat taken"><b style="background:#e07a3f">A</b>01</span><span class="m-seat free">02</span><span class="m-seat taken"><b style="background:#3b82f6">P</b>03</span><span class="m-seat free">04</span><span class="m-seat free">05</span></div>
+                <div class="m-table"><span class="m-seat free">06</span><span class="m-seat free">07</span><span class="m-seat taken"><b style="background:#a855f7">M</b>08</span><span class="m-seat pick">09</span><span class="m-seat free">10</span></div>
+              </div>
+            </div>
+            <div class="m-dim"></div>
+            <div class="m-sheet">
+              <div style="font-size:15px;font-weight:800">🪑 Desk 09</div>
+              <div class="m-muted">Next to Maya (Desk 08) · free</div>
+              <div class="m-btn go">Start work here</div>
+              <div class="m-btn">Cancel</div>
+            </div>
+          </div>
+          <div class="m-cap">B2：点 09 → 弹出确认 → 开工（= 电脑上按 Enter 坐下）</div>
+        </div>
+        <div>
+          <div class="m-phone">
+            <div class="m-head"><span class="m-brand">Desk<b>HQ</b></span><span class="m-acc"><span class="m-face">J</span>Jason</span></div>
+            <div class="m-body">
+              <div class="m-seg"><span>🏢 Floor</span><span class="on">📋 Today</span><span>💬 #floor</span></div>
+              <div class="m-card go">
+                <div class="m-eyebrow">At work</div>
+                <div style="font-size:15px;font-weight:800">🪑 Desk 09 · since 9:31</div>
+                <div class="m-muted">2/2 planned so far</div>
+                <div class="m-btn social">🎧 Wired in</div>
+                <div class="m-btn">Stop work</div>
+              </div>
+              <div class="m-eyebrow">Today's trades</div>
+              <div class="m-list">
+                <div><span>✓ PLANNED · NQ Long</span><span class="m-muted">Win +2R</span></div>
+                <div><span>✓ PLANNED · ES Short</span><span class="m-muted">Result later</span></div>
+              </div>
+            </div>
+            <div class="m-tabs"><span class="on"><i>🏢</i>Office</span><span><i>📓</i>Journal</span><span class="plus"><i>+</i>Log trade</span><span><i>📏</i>Rules</span><span><i>🏆</i>Streaks</span></div>
+          </div>
+          <div class="m-cap">B3：开工后自动切到 Today；+ 记一笔；Stop work 走停工门</div>
+        </div>
+      </div>
+      <table>
+        <tr><th>优点</th><th>缺点</th></tr>
+        <tr><td>保留“我坐在哪个工位、旁边是谁”的感觉<br>座位格子 ≈ 40px，手指点得准<br>不跑 3D，省电<br>茶水间 / 会议室手机上也能进（点卡片 → 茶水间先问麦克风，规则同 ROOM-3）<br>和电脑数据完全一致：手机上坐 09，电脑楼层里小人就在 09</td><td>手机上没有“走过去”的仪式感<br>要多做一个 2D 座位图组件（数据现成，<code>useFloorState</code> 已有每个工位的状态）<br>猫 Tangerine 和意见箱在手机上只能是卡片（意见箱现在就是卡片）</td></tr>
+      </table>
+    </div>
+
+    <div class="phase">
+      <div class="phase-header"><span class="phase-title">方案 C — 点哪走哪（真 3D 楼层，点地面自动走过去）</span><span class="badge badge-draft">备选</span></div>
+      <div class="phase-meta">有走路 · 没有方向键 · 手机上加载 3D 楼层 · 双指缩放</div>
+      <div class="m-row">
+        <div>
+          <div class="m-phone">
+            <div class="m-head"><span class="m-brand">Desk<b>HQ</b></span><span class="m-acc"><span class="m-face">J</span>Jason</span></div>
+            <div class="m-body">
+              <div class="m-iso">
+                <div class="r" style="left:6px;top:6px;width:96px;height:62px">☕ Tea</div>
+                <div class="r" style="right:6px;top:6px;width:96px;height:62px">📋 Meeting</div>
+                <div class="t" style="left:20px;top:92px;width:180px"></div>
+                <div class="t" style="left:20px;top:122px;width:180px"></div>
+                <div class="t" style="left:20px;top:160px;width:180px"></div>
+                <div class="t" style="left:20px;top:190px;width:180px"></div>
+                <div class="p" style="left:40px;top:80px;background:#e07a3f"></div>
+                <div class="p" style="left:110px;top:110px;background:#a855f7"></div>
+                <div class="p me" style="left:100px;top:212px"></div>
+                <div class="path" style="left:108px;top:150px;width:2px;height:62px;border-top:0;border-left:2px dashed #0b7a5e"></div>
+                <div class="path" style="left:108px;top:150px;width:40px"></div>
+                <div class="ring" style="left:140px;top:138px"></div>
+                <div class="tap" style="left:150px;top:146px">👆</div>
+              </div>
+              <div class="m-card tint"><b>Tap a free desk to walk there</b><div class="m-muted">Pinch to zoom · tap a door to go in</div></div>
+            </div>
+            <div class="m-tabs"><span class="on"><i>🏢</i>Office</span><span><i>📓</i>Journal</span><span class="plus"><i>+</i>Log trade</span><span><i>📏</i>Rules</span><span><i>🏆</i>Streaks</span></div>
+          </div>
+          <div class="m-cap">C：点 09 号椅子 → 小人沿虚线自己走过去 → 弹「Start work」</div>
+        </div>
+        <div style="flex:1; min-width:260px">
+          <table>
+            <tr><th>优点</th><th>缺点</th></tr>
+            <tr><td>保留“走到工位”的仪式感<br>和电脑是同一个楼层，最一致<br>Gather / 很多手机游戏都是点哪走哪，用户熟</td><td>竖屏里楼层很小，<strong>要缩放才点得准</strong><br>要写寻路（绕桌子、过门）<br>整个时段开 3D，手机发热耗电<br>Today / 记一笔要和楼层抢屏幕<br>改动最大：推翻 WORK-2 / FLOOR-10</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-header"><span class="phase-title">方案 D — 虚拟摇杆（手机上的方向键）</span><span class="badge badge-killed">不推荐</span></div>
+      <div class="phase-meta">有走路 · 左下摇杆 + 右下“坐下”键 · 最像电脑版</div>
+      <div class="m-row">
+        <div>
+          <div class="m-phone">
+            <div class="m-head"><span class="m-brand">Desk<b>HQ</b></span><span class="m-acc"><span class="m-face">J</span>Jason</span></div>
+            <div class="m-body">
+              <div class="m-iso" style="height:250px">
+                <div class="r" style="left:6px;top:6px;width:96px;height:62px">☕ Tea</div>
+                <div class="r" style="right:6px;top:6px;width:96px;height:62px">📋 Meeting</div>
+                <div class="t" style="left:20px;top:92px;width:180px"></div>
+                <div class="t" style="left:20px;top:122px;width:180px"></div>
+                <div class="t" style="left:20px;top:160px;width:180px"></div>
+                <div class="t" style="left:20px;top:190px;width:180px"></div>
+                <div class="p" style="left:40px;top:80px;background:#e07a3f"></div>
+                <div class="p me" style="left:140px;top:138px"></div>
+              </div>
+            </div>
+            <div class="m-pad"><div class="knob"></div><span style="top:2px">▲</span><span style="bottom:2px">▼</span><span style="left:4px">◀</span><span style="right:4px">▶</span></div>
+            <div class="m-abtn">Sit<br>(Enter)</div>
+            <div class="m-tabs"><span class="on"><i>🏢</i>Office</span><span><i>📓</i>Journal</span><span class="plus"><i>+</i>Log trade</span><span><i>📏</i>Rules</span><span><i>🏆</i>Streaks</span></div>
+          </div>
+          <div class="m-cap">D：拇指推摇杆走，到椅子上按 Sit</div>
+        </div>
+        <div style="flex:1; min-width:260px">
+          <table>
+            <tr><th>优点</th><th>缺点</th></tr>
+            <tr><td>和电脑操作一一对应<br>实现上最直接（摇杆 = 方向键）</td><td>摇杆盖住楼层下半部分<br>在 19px 的格子里对准椅子很费劲<br>开工这件事从 1 秒变成 10 秒<br>同样要整段开 3D、推翻 WORK-2 / FLOOR-10<br>本质是游戏操作，不是工具操作</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>4. 四个方案对比</h2>
+    <table>
+      <tr><th>维度</th><th>A 一键开工</th><th>B 选座开工</th><th>C 点哪走哪</th><th>D 虚拟摇杆</th></tr>
+      <tr><td>手机上要不要走</td><td>不走</td><td>不走（点座位）</td><td>走（自动寻路）</td><td>走（手动）</td></tr>
+      <tr><td>开工要几步</td><td>1 点</td><td>2 点</td><td>点 + 等走过去 + 确认</td><td>推摇杆 10 秒 + Sit</td></tr>
+      <tr><td>“办公室感”</td><td>弱</td><td>中：看得到座位和人</td><td>强</td><td>强</td></tr>
+      <tr><td>能选工位</td><td>✗</td><td>✓</td><td>✓</td><td>✓</td></tr>
+      <tr><td>手机能进茶水间 / 会议室</td><td>✗（现在）</td><td>✓ 点卡片</td><td>✓ 走进门</td><td>✓ 走进门</td></tr>
+      <tr><td>耗电 / 性能</td><td>低</td><td>低（2D）</td><td>高（3D 常开）</td><td>高（3D 常开）</td></tr>
+      <tr><td>工作量</td><td>已完成</td><td>中：座位图组件 + 房间卡片</td><td>大：手机 3D + 寻路 + 缩放</td><td>中大：手机 3D + 摇杆</td></tr>
+      <tr><td>要改的已定决策</td><td>无</td><td>WORK-2 小改（手机能选座）</td><td>WORK-2、FLOOR-10</td><td>WORK-2、FLOOR-10</td></tr>
+      <tr><td>结论</td><td><span class="badge badge-done">现状</span></td><td><span class="badge badge-blue">推荐</span></td><td><span class="badge badge-draft">备选</span></td><td><span class="badge badge-killed">不推荐</span></td></tr>
+    </table>
+  </div>
+
+  <div class="section">
+    <h2>5. 选 B 以后，电脑 vs 手机逐项对照</h2>
+    <table>
+      <tr><th style="width:22%">功能</th><th>电脑（不变）</th><th>手机（方案 B）</th></tr>
+      <tr><td>开工</td><td>走到空工位，Enter</td><td>座位图点空工位 → Start work here</td></tr>
+      <tr><td>停工</td><td>Esc → 停工门</td><td>Today 卡片里 Stop work → 同一个停工门</td></tr>
+      <tr><td>记一笔</td><td>面板里的 +</td><td>底部 tab 中间的绿色 +</td></tr>
+      <tr><td>工位上显示</td><td>亮灯 + “名字 · 2/2 planned”</td><td>座位格子里头像 + 号码；点别人的格子看“名字 · 2/2 planned”</td></tr>
+      <tr><td>茶水间（语音）</td><td>走进门，先开麦</td><td>点 ☕ 卡片 → 同样先问麦克风 → 进入，顶部出语音条 + 静音键</td></tr>
+      <tr><td>会议室 / #floor</td><td>面板 💬 #floor tab，头顶气泡</td><td>💬 #floor tab（现在就有）；没有头顶气泡（没有楼层）</td></tr>
+      <tr><td>🎧 Wired in</td><td>At work 卡片里</td><td>At work 卡片里（现在就有）；座位格子上显示 🎧</td></tr>
+      <tr><td>猫 Tangerine</td><td>楼层里走，T 或点它聊天</td><td>座位图下面一张小卡片「🐱 Tangerine is near desk 12」，点开聊（只会喵）</td></tr>
+      <tr><td>意见箱</td><td>楼层上的 📮</td><td>卡片（现在就是）</td></tr>
+      <tr><td>Journal / Rules / Streaks</td><td>楼层上的大卡片</td><td>普通页面 + 底部 tab（现在就是）</td></tr>
+      <tr><td>iPad</td><td colspan="2">现在 iPad 也算“手机”（<code>pointer: coarse</code>），走 B。iPad 接了键盘想用 3D 楼层的话，可以以后再加一个「Open 3D floor」入口，这次不做。</td></tr>
+    </table>
+    <div class="ascii-box">手机 Office 的三个 tab：
+
+  🏢 Floor ──点空工位──▶ 确认 sheet ──Start work here──▶ 📋 Today (At work)
+     │                                                   │
+     ├─点 ☕ Tea room──▶ 开麦? ──▶ 语音条（静音 / 离开）     ├─ + Log trade
+     └─点 📋 Meeting──▶ 💬 #floor                          └─ Stop work ──▶ 停工门 ──▶ ✓/✗ + streak</div>
+  </div>
+
+  <div class="section">
+    <h2>6. 需要你拍板</h2>
+    <div class="question">
+      <div class="question-q">Q1. 手机用哪个方案？A / B / C / D</div>
+      <div class="question-rec">建议：B。保留“坐在哪、旁边是谁”，又不在手机上玩走路。以后真想要走路，C 可以在 B 之上再加（座位图和 3D 用的是同一份工位数据）。</div>
+    </div>
+    <div class="question">
+      <div class="question-q">Q2. 你看到的 Blackout tab，是从主屏幕图标打开的吗？</div>
+      <div class="question-rec">我查到的原因是 manifest 的 start_url 还是 <code>/hidden/clock</code>，只会在“从主屏幕图标打开”时出现。如果是在 Safari 直接打开网址时看到的，告诉我网址。不管哪种，第 1 节的修法都要做。</div>
+    </div>
+    <div class="question">
+      <div class="question-q">Q3. 新图标：先用简单的文字图标（绿底白字 “DQ”）可以吗？</div>
+      <div class="question-rec">建议：先用文字图标，正式 logo 以后再说。</div>
+    </div>
+  </div>
+
+  <footer>
+    DeskHQ · 手机端方案 · 2026-11-12 · 文件：<code>docs/deskhq/mobile-options.html</code><br>
+    证据：线上 <code>/manifest.webmanifest</code>、<code>app/manifest.ts</code>、<code>deskhq/components/FloorShell.tsx</code>、<code>app/(deskhq)/(floor)/office/office-client.tsx</code>
+  </footer>
+
+</div>
+</body>
+</html>

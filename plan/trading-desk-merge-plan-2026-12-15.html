@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trading Desk Merge Plan</title>
+  <style>
+    :root {
+      --bg: #fafaf8;
+      --surface: #ffffff;
+      --text: #1a1a1a;
+      --muted: #6b7280;
+      --accent: #2563eb;
+      --border: #e5e7eb;
+      --done: #059669;
+      --progress: #d97706;
+      --blocked: #dc2626;
+      --killed: #6b7280;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 40px 20px;
+    }
+    .container { max-width: 1100px; margin: 0 auto; }
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 32px;
+      margin-bottom: 24px;
+    }
+    h1 { font-size: 32px; margin-bottom: 4px; letter-spacing: -0.02em; }
+    h2 { font-size: 22px; margin: 28px 0 14px; letter-spacing: -0.01em; }
+    h3 { font-size: 16px; margin: 16px 0 8px; }
+    h4 { font-size: 14px; margin: 12px 0 6px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .meta { color: var(--muted); font-size: 14px; margin-top: 8px; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 16px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+    .badge-draft { background: #fef3c7; color: #92400e; }
+    .badge-done { background: #d1fae5; color: #065f46; }
+    .badge-progress { background: #fed7aa; color: #9a3412; }
+    .badge-blocked { background: #fee2e2; color: #991b1b; }
+    .badge-killed { background: #e5e7eb; color: #4b5563; }
+    .badge-unknown { background: #ddd6fe; color: #5b21b6; }
+    .badge-blue { background: #dbeafe; color: #1e40af; }
+    .north-star {
+      background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+      border: 1px solid #bae6fd;
+      padding: 20px;
+      border-radius: 10px;
+      margin: 16px 0;
+      font-size: 16px;
+      line-height: 1.7;
+    }
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      margin: 12px 0;
+    }
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { background: #f9fafb; font-weight: 600; font-size: 13px; }
+    .phase {
+      border-left: 4px solid var(--accent);
+      padding: 4px 0 4px 20px;
+      margin: 24px 0;
+    }
+    .phase-header { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; flex-wrap: wrap; }
+    .phase-title { font-size: 18px; font-weight: 600; }
+    .phase-meta { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+    .scope-list {
+      list-style: none;
+      padding: 0;
+      margin: 8px 0;
+    }
+    .scope-list li {
+      padding: 5px 0 5px 26px;
+      position: relative;
+      font-size: 14px;
+    }
+    .scope-list li::before {
+      position: absolute;
+      left: 0;
+      top: 5px;
+      font-weight: 700;
+    }
+    .scope-in li::before { content: "✓"; color: var(--done); }
+    .scope-out li::before { content: "✗"; color: var(--killed); }
+    .question {
+      background: #fffbeb;
+      border-left: 4px solid #f59e0b;
+      padding: 14px 18px;
+      margin: 12px 0;
+      border-radius: 0 8px 8px 0;
+    }
+    .question-q { font-weight: 600; margin-bottom: 6px; font-size: 15px; }
+    .question-rec { color: #4b5563; font-size: 13px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    code {
+      background: #f3f4f6;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 13px;
+    }
+    .warn-box {
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: #fee2e2;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #991b1b;
+    }
+    .info-box {
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: #eff6ff;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #1e40af;
+      border-left: 4px solid #2563eb;
+    }
+    .ascii-box {
+      background: #f3f4f6;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 20px;
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 13px;
+      line-height: 1.7;
+      overflow-x: auto;
+      white-space: pre;
+      margin: 12px 0;
+    }
+    .verdict-box {
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin: 12px 0;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+    footer {
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+      padding: 24px 0;
+    }
+    @media (max-width: 720px) {
+      body { padding: 16px 8px; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Trading Desk inside Funded Tape: plan</h1>
+    <div class="meta">Plan · 2026-12-15 · Claude Code for Jason · source: blackout-clock (DeskHQ) → prop-firm-newsletter/site</div>
+    <div class="meta">
+      <span class="badge badge-draft">PLAN · NOT BUILT</span>
+      <span class="badge badge-blue">4 PHASES · ~4–5 WORK DAYS</span>
+    </div>
+  </header>
+
+  <div class="section">
+    <h2>The plan in one paragraph</h2>
+    <div class="north-star">
+      <strong>Move DeskHQ's code into the Funded Tape site under <code>/desk</code>, rename it <em>Trading Desk</em>, and re-skin its panels, buttons and pages with Funded Tape's design tokens.</strong>
+      The 3D floor engine, game logic, database and realtime stay as they are. Both products already share one Supabase project, so no data moves.
+      Funded Tape gets a "Trading Desk" pill in its top bar, and DeskHQ's old root on the blackout-clock site redirects to the new home.
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>1. What exists today (checked in the repos and the DB)</h2>
+    <table>
+      <tr><th style="width:22%"></th><th>DeskHQ (blackout-clock)</th><th>Funded Tape site (prop-firm-newsletter/site)</th></tr>
+      <tr><td>Stack</td><td>Next 16.4.3, React 19.3, three.js 0.170, <code>@supabase/ssr</code>, <code>web-push</code></td><td>Next 16.4.6, React 19.3, <code>supabase-js</code>, <code>botid</code>. <strong>No sign-in</strong>; the server reads data with the service key</td></tr>
+      <tr><td>Database</td><td>Supabase <code>fqgryxjuecjgelcjdvmq</code>, tables <code>desk_*</code> in <code>public</code></td><td><strong>Same project</strong>, schema <code>funded_tape</code> via <code>ft_*</code> RPCs</td></tr>
+      <tr><td>Code size</td><td>~6,300 lines: <code>deskhq/</code> (engine.ts is 1,504), <code>app/(deskhq)/</code>, <code>app/api/desk/</code>, 369-line <code>desk.css</code>, 3.4 MB of Kenney models</td><td>—</td></tr>
+      <tr><td>Imports from the old site</td><td><strong>None</strong>: DeskHQ only imports <code>@/deskhq/*</code>. It was built to be lifted out</td><td>—</td></tr>
+      <tr><td>Look</td><td>"Kids Map" style: white, green <code>#0b7a5e</code> for "go", purple for social, pill buttons, 26px/800 sans headings, light only</td><td>Substack style: Spectral serif headings, <strong>orange accent</strong> (green option), 8px-radius buttons, hairlines, <strong>light + dark</strong></td></tr>
+      <tr><td>Live usage</td><td>2 profiles, 2 sessions, 1 trade, last start 2026-11-13</td><td>Public, live since 2026-11-26</td></tr>
+    </table>
+    <div class="verdict-box"><strong>Why this is feasible:</strong> one database, the same Next and React versions, and DeskHQ was kept free of imports from the old site. The move is mostly copying folders, setting up config, and re-skinning the UI. No logic needs rewriting.</div>
+  </div>
+
+  <div class="section">
+    <h2>2. Approach: port into one app (chosen) vs. the alternatives</h2>
+    <table>
+      <tr><th style="width:24%">Option</th><th>How</th><th style="width:30%">Verdict</th></tr>
+      <tr><td><strong>A. Port into the FT site</strong></td><td>Copy the code into <code>site/</code> under <code>/desk</code>, then re-skin</td><td><span class="badge badge-done">CHOSEN</span> One domain, one top bar, one deploy, one place for the re-skin</td></tr>
+      <tr><td>B. Multi-zones</td><td>FT rewrites <code>/desk/*</code> to the blackout-clock deployment</td><td><span class="badge badge-killed">NO</span> Still needs a <code>basePath</code> and every link changed, two apps to style, and switching between zones reloads the page</td></tr>
+      <tr><td>C. Separate site + link</td><td>Restyle in place and link out</td><td><span class="badge badge-killed">NO</span> Not "inside" the product, and sign-in sessions don't carry across domains</td></tr>
+    </table>
+  </div>
+
+  <div class="section">
+    <h2>3. Target shape</h2>
+    <div class="ascii-box">prop-firm-newsletter.vercel.app
+├── /                 Home  (adds a "Trading Desk" banner card)
+├── /daily            Daily newsletter
+├── /sources          Sources
+├── /how-we-pick      How we pick
+└── /desk             Trading Desk landing (was DeskHQ "/")
+    ├── /desk/login        Continue with Google
+    ├── /desk/office       3D floor + side panel      ┐ one layout keeps
+    ├── /desk/journal      Day / Month journal        │ the floor mounted
+    ├── /desk/rules        Your rules                 │ (as today)
+    ├── /desk/streaks      Public leaderboard         ┘ (was /leaderboard)
+    └── /desk/me           Profile
+api/desk/{read-trade, feedback, check-ins, still-working}   (same handlers)
+
+Top bar:  [≡ Funded Tape]  Home · Daily newsletter · Sources · How we pick · Trading Desk   [Read today's edition]
+On /desk/*:                                                         ^ selected     [Log trade ＋] replaces the button</div>
+    <table>
+      <tr><th>Old DeskHQ path</th><th>New path</th><th>Old URL after cutover</th></tr>
+      <tr><td><code>/</code>, <code>/office</code>, <code>/journal</code>, <code>/rules</code>, <code>/me</code>, <code>/login</code></td><td><code>/desk</code>, <code>/desk/office</code>, …</td><td>308 redirect to the FT site</td></tr>
+      <tr><td><code>/leaderboard</code></td><td><code>/desk/streaks</code> (matches the tab label "Streaks")</td><td>308 redirect</td></tr>
+      <tr><td><code>/login/callback</code></td><td><code>/desk/login/callback</code></td><td>Add the new URL to Supabase Auth's redirect list</td></tr>
+    </table>
+  </div>
+
+  <div class="section">
+    <h2>4. UI sync: what changes and what stays</h2>
+    <h3>Token map (desk.css is rewritten to use FT tokens; it keeps no hex values of its own)</h3>
+    <table>
+      <tr><th>DeskHQ token</th><th>Becomes</th><th>Note</th></tr>
+      <tr><td><code>--dq-bg / surface / text / muted / line</code></td><td><code>--bg / --surface / --text / --muted / --line</code></td><td>Theme switching works automatically</td></tr>
+      <tr><td><code>--dq-sunk</code></td><td><code>--surface-2</code></td><td></td></tr>
+      <tr><td><code>--dq-ink</code> (headings, selected tab)</td><td><code>--heading</code></td><td>Selected pill = <code>--heading</code> fill, matching FT's <code>.topic</code></td></tr>
+      <tr><td><code>--dq-primary</code> green "go"</td><td><code>--accent</code></td><td>See Q2: Start work and Log trade turn orange by default</td></tr>
+      <tr><td><code>--dq-social</code> purple</td><td><code>--info-bg / --info-ink</code></td><td>FT allows one accent, so purple goes</td></tr>
+      <tr><td><code>--dq-ok</code>, <code>--dq-bad</code>, <code>--dq-wait</code></td><td>new <code>--ok-bg/--ok-ink</code>, existing <code>--bad-*</code>, <code>--warn-*</code></td><td>FT has no "ok" pair yet; add it to <code>globals.css</code> for light and dark</td></tr>
+      <tr><td><code>--dq-font</code></td><td><code>--sans</code>; headings use <code>--serif</code> (Spectral)</td><td>Page h1 32/600 serif, as on FT inner pages</td></tr>
+      <tr><td><code>--dq-radius</code> 16px, pill buttons</td><td>cards 12px, buttons 8px (<code>.btn</code>, <code>.btn.primary</code>)</td><td>Segment tabs become FT <code>.topic</code> pills</td></tr>
+    </table>
+
+    <div class="grid-2">
+      <div>
+        <h4>Changes</h4>
+        <ul class="scope-list scope-in">
+          <li>Brand: "Desk<b>HQ</b>" → <strong>Trading Desk</strong> under the FT logo; the FT top bar replaces DeskHQ's top bar</li>
+          <li>Side panel, sheets (Log trade, Stop gate, Check-in, Feedback) and Journal/Rules/Streaks cards use FT cards, buttons and type</li>
+          <li>Phone bottom tab bar kept (it holds the ＋), restyled with FT tokens</li>
+          <li>The <code>/desk</code> landing is rebuilt in FT's home style: <code>.hero-card</code> banner, then the live floor demo, 1→2→3 flow, streak band</li>
+          <li>Emoji tab icons → FT-style plain labels (open question, Q4)</li>
+          <li>Web app manifest, icons and push titles: "DeskHQ / DQ" → "Trading Desk" with the FT brand mark</li>
+          <li>Community rule line ("No trade calls or signals") stays, in FT's <code>--warn</code> style</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Stays exactly as is</h4>
+        <ul class="scope-list scope-out">
+          <li>3D floor scene (style A carpet, oak, glass): it's a lit 3D room, not UI chrome, so it is not re-skinned</li>
+          <li>All rules: logging locks, stop gate, day check, streaks, check-ins</li>
+          <li><code>desk_*</code> tables, RPCs, RLS, Realtime channels, tea-room WebRTC</li>
+          <li>Tangerine the cat, Wired in, #floor chat</li>
+          <li>Google-only sign-in (same Supabase users, so the 2 existing profiles carry over)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>5. Phases</h2>
+
+    <div class="phase">
+      <div class="phase-header"><span class="phase-title">Phase 1: Port it working, unstyled, unlinked</span><span class="badge badge-draft">~1.5 days</span></div>
+      <div class="phase-meta">Branch <code>desk-port</code> in prop-firm-newsletter · checked on the preview deploy</div>
+      <ul class="scope-list scope-in">
+        <li>Copy <code>deskhq/</code> → <code>site/desk/</code>, <code>app/(deskhq)</code> → <code>site/app/(desk)/desk/</code>, <code>app/api/desk</code>, <code>public/deskhq</code> (3.4 MB models + lite images), <code>public/sw.js</code> (push part only)</li>
+        <li>Rewrite every internal link (<code>/office</code> → <code>/desk/office</code>, etc.), including in sw.js and push payloads</li>
+        <li>Add dependencies <code>three</code>, <code>@supabase/ssr</code>, <code>web-push</code>. Add a <code>proxy.ts</code> limited to <code>/desk/:path*</code> that refreshes the sign-in cookie, so FT's public pages stay untouched</li>
+        <li>Env vars, kept in sync in 3 places (Vercel prod + preview, <code>.env.local</code>, a new <code>.env.example</code>): <code>NEXT_PUBLIC_SUPABASE_URL/ANON_KEY</code>, <code>NEXT_PUBLIC_VAPID_PUBLIC_KEY</code>, <code>VAPID_PRIVATE_KEY</code>, <code>VAPID_SUBJECT</code>, <code>JOB_SECRET</code>, <code>ANTHROPIC_API_KEY</code>, <code>RESEND_API_KEY</code>/<code>FEEDBACK_*</code> (copied from the blackout-clock project)</li>
+        <li>Supabase Auth: add the FT production and preview callback URLs to the redirect allow list (Management API)</li>
+        <li>The FT site has no test runner yet: add vitest (dev only, an <code>npm test</code> script) and port <code>tests/unit/deskhq</code>, plus <code>test-deskhq-db.sh</code></li>
+        <li>3D code loads only on <code>/desk/*</code> through dynamic <code>import()</code>, so FT home and edition pages get no bigger</li>
+      </ul>
+    </div>
+
+    <div class="phase">
+      <div class="phase-header"><span class="phase-title">Phase 2: Re-skin to Funded Tape</span><span class="badge badge-draft">~1.5–2 days</span></div>
+      <div class="phase-meta">The token map above · <code>site/DESIGN.md</code> gets a "Trading Desk" section</div>
+      <ul class="scope-list scope-in">
+        <li>Rewrite <code>desk.css</code> → <code>site/app/(desk)/desk.css</code> using FT tokens only; class prefix <code>dq-</code> → <code>desk-</code></li>
+        <li>Remove the 7 files with hard-coded hex values (Nav, HomeAccount, me-client, layout…). Avatar colours stay as data</li>
+        <li>FT <code>SiteHeader</code> on every desk page; the NAV list gets "Trading Desk"; on <code>/desk/*</code> the top button becomes <strong>＋ Log trade</strong>. On the floor pages the footer is hidden, and the floor fills the area under the 62px top bar</li>
+        <li>Desk layout keeps its phone viewport rule (no pinch zoom, 16px inputs), scoped to <code>/desk</code> only</li>
+        <li>Rebuild the landing page in FT home style. Rename everything visible to "Trading Desk"</li>
+      </ul>
+    </div>
+
+    <div class="phase">
+      <div class="phase-header"><span class="phase-title">Phase 3: Link it in and cut over</span><span class="badge badge-draft">~0.5 day</span></div>
+      <div class="phase-meta">After Jason looks at the preview</div>
+      <ul class="scope-list scope-in">
+        <li>FT home: a "Trading Desk" banner card under the hero. Desk pages link back to "Read today's edition"</li>
+        <li>Check-in cron: re-point <code>supabase/cron/deskhq_check_ins.sql</code> (<code>&lt;VERCEL_APP_HOST&gt;</code>) to the FT host and re-apply</li>
+        <li>blackout-clock: <code>next.config</code> redirects for <code>/</code>, <code>/office</code>, <code>/journal</code>, <code>/rules</code>, <code>/leaderboard</code>, <code>/me</code>, <code>/login</code> → FT <code>/desk/*</code>. The code stays (no deletes), and <code>/hidden</code> and <code>/admin</code> are untouched</li>
+        <li>Existing home-screen icons point to the old <code>/office</code>, which now redirects. Push subscriptions are tied to the old domain, so the 2 users re-allow alerts once</li>
+      </ul>
+    </div>
+
+    <div class="phase">
+      <div class="phase-header"><span class="phase-title">Phase 4: Docs and verification</span><span class="badge badge-draft">~0.5 day</span></div>
+      <div class="phase-meta">Updating every doc that describes the old setup</div>
+      <ul class="scope-list scope-in">
+        <li>Move <code>docs/deskhq/PRD.md</code> + <code>ARCHITECTURE.md</code> → <code>prop-firm-newsletter/docs/desk/</code> (rename, new paths, new look); leave a pointer in blackout-clock's CLAUDE.md and docs</li>
+        <li>FT <code>CLAUDE.md</code>: amend "the website never writes content itself" → except Trading Desk user data (trades, rules, chat), which belongs to the local FT-team. FT-grok doesn't touch <code>desk_*</code></li>
+        <li>FT <code>README.md</code> + <code>plan/TEAM.md</code>: say Trading Desk exists and who owns it, so FT-grok learns it from the repo</li>
+        <li>Check with the <code>browse</code> skill at 1440px and 390px, light/dark × orange/green: home → desk → sign in → sit → log → stop gate → ✓ → streaks; two users for presence and the tea room (as in the 2026-11-11 run)</li>
+        <li>Open a PR on branch <code>desk-port</code> ("Done by local FT-team"), check the preview, then merge to main (FT MVP rule)</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>6. Risks</h2>
+    <table>
+      <tr><th style="width:28%">Risk</th><th>Mitigation</th><th style="width:12%">Level</th></tr>
+      <tr><td>FT global CSS (<code>.btn</code>, <code>.card</code>, <code>body</code>) leaks into desk components</td><td>Desk classes stay prefixed (<code>desk-</code>), and we use FT's <code>.btn</code> on purpose where it fits</td><td><span class="badge badge-progress">MED</span></td></tr>
+      <tr><td>Dark mode over a light 3D room looks off</td><td>Q3. Default: panels follow the FT theme and the 3D scene stays lit as it is (it's a "window" into the room)</td><td><span class="badge badge-progress">MED</span></td></tr>
+      <tr><td>Vercel Hobby: a bigger build and more functions on the FT project</td><td>4 small routes; models are static files from <code>public/</code></td><td><span class="badge badge-done">LOW</span></td></tr>
+      <tr><td>Sign-in cookie handling touches FT pages</td><td><code>proxy.ts</code> runs only for <code>/desk/:path*</code></td><td><span class="badge badge-done">LOW</span></td></tr>
+      <tr><td>FT-grok PRs touching <code>site/</code> conflict with the port</td><td>Check open PRs before branching (repo rule) and keep the branch short</td><td><span class="badge badge-done">LOW</span></td></tr>
+      <tr><td>Losing data</td><td>No data moves: same DB and the same user ids</td><td><span class="badge badge-done">NONE</span></td></tr>
+    </table>
+  </div>
+
+  <div class="section">
+    <h2>7. Your calls before I start</h2>
+    <div class="question">
+      <div class="question-q">Q1. Name: "Trading Desk" (pill label and page titles) and URL <code>/desk</code>?</div>
+      <div class="question-rec">Recommendation: yes, "Trading Desk" at <code>/desk</code>. It's short and the URL stays clean.</div>
+    </div>
+    <div class="question">
+      <div class="question-q">Q2. "Go" colour: Start work and Log trade in FT's accent (orange by default), or keep DeskHQ's green?</div>
+      <div class="question-rec">Recommendation: FT accent. That's FT's "one accent" rule, and readers who pick green in Appearance get green anyway. Status ✓ stays green via the new <code>--ok</code> token, always with a word and a symbol.</div>
+    </div>
+    <div class="question">
+      <div class="question-q">Q3. Dark mode on desk pages?</div>
+      <div class="question-rec">Recommendation: panels, sheets, journal, rules and streaks follow the FT theme; the 3D floor stays its daytime look. The DeskHQ PRD said light only, so this reverses a recorded decision and needs your OK.</div>
+    </div>
+    <div class="question">
+      <div class="question-q">Q4. Emoji tab icons (🏢 📓 📏 🏆) and the playful tone (cat, ☕ tea room): keep, or calm them to FT's quieter Substack voice?</div>
+      <div class="question-rec">Recommendation: drop emoji from nav and buttons (FT has none), keep the cat and the rooms. They're the product's personality and live inside the floor, not the chrome.</div>
+    </div>
+    <p class="meta">If you OK it as recommended, I go straight to Phase 1 on a branch.</p>
+  </div>
+
+  <footer>LEDOO FORTUNE FINANCIAL INC. · Funded Tape · Trading Desk merge plan · 2026-12-15</footer>
+</div>
+</body>
+</html>
