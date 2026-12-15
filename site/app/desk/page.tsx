@@ -1,17 +1,17 @@
-import Image from "next/image";
 import Link from "next/link";
 import { SiteFooter } from "@/components/SiteFooter";
 import { DeskHeader } from "@/desk/components/DeskHeader";
 import { FloorDemo } from "@/desk/home/FloorDemo";
 import { RoomTabs } from "@/desk/home/RoomTabs";
+import { ThemedShot } from "@/desk/home/ThemedShot";
 
 // Trading Desk landing (PRD §1), in the Funded Tape home style (DESIGN.md §7). Two problems:
 // trading alone, and not keeping your own rules (the main one). The floor is the live
 // engine with made-up people; every other picture is a product screenshot with made-up data.
 const STEPS = [
-  { img: "/deskhq/home/phone-log.png", alt: "Logging a trade", title: "Log every trade", text: "Screenshot, voice or typed, in seconds. Planned or not locks when you save." },
-  { img: "/deskhq/home/phone-stop.png", alt: "Checking rules before stopping work", title: "Check your rules", text: "Before you stop work, mark every rule kept or broken. Every day, no skipping." },
-  { img: "/deskhq/home/phone-month.png", alt: "Journal month view on a phone", title: "See the pattern", text: "Your journal by day and month: every trade, planned or not, every ✓ and ✗ day." },
+  { img: "phone-log", alt: "Logging a trade", title: "Log every trade", text: "Screenshot, voice or typed, in seconds. Planned or not locks when you save." },
+  { img: "phone-stop", alt: "Checking rules before stopping work", title: "Check your rules", text: "Before you stop work, mark every rule kept or broken. Every day, no skipping." },
+  { img: "phone-month", alt: "Journal month view on a phone", title: "See the pattern", text: "Your journal by day and month: every trade, planned or not, every ✓ and ✗ day." },
 ];
 
 export default function DeskHome() {
@@ -79,7 +79,7 @@ export default function DeskHome() {
             <div className="dq-home-flow">
               {STEPS.map((s, i) => (
                 <div className="dq-home-step" key={s.title}>
-                  <div className="dq-home-phone"><Image src={s.img} alt={s.alt} width={390} height={844} /></div>
+                  <div className="dq-home-phone"><ThemedShot name={s.img} alt={s.alt} width={390} height={844} /></div>
                   <div>
                     <h3><span className="dq-home-num">{i + 1}</span>{s.title}</h3>
                     <p>{s.text}</p>
@@ -89,7 +89,7 @@ export default function DeskHome() {
             </div>
             <div className="dq-home-browser journal">
               <div className="bar"><i /><i /><i /><span>Funded Tape · Journal</span></div>
-              <Image src="/deskhq/home/desk-month.png" alt="Journal, month view" width={1280} height={820} />
+              <ThemedShot name="desk-month" alt="Journal, month view" width={1280} height={820} />
             </div>
             <p className="dq-home-caption">The journal: one dot per trade, filled when planned. ✓ when you kept your rules, ✗ when you didn&rsquo;t.</p>
           </div>
