@@ -66,8 +66,7 @@
 
 :root {
   --top-h: 62px; /* top bar height (Substack: 62px) */
-  --rail-w: 320px;
-  --content-w: 1048px; /* feed 680 + gap 48 + rail 320 */
+  --content-w: 1048px; /* inner pages; editions use 680px, home 1184px */
   --home-w: 1184px; /* Substack home grid: 4 cards */
   --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   --serif: var(--font-spectral), Georgia, "Times New Roman", serif;
@@ -235,16 +234,6 @@ h1, h2 { color: var(--heading); }
 .wk-big-title { font-family: var(--display); font-size: 20px; font-weight: 700; line-height: 24px; color: var(--heading); margin: 0; }
 .wk-body { margin: 0; font-size: 15px; line-height: 21px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 
-.home-grid { display: grid; grid-template-columns: minmax(0, 680px) var(--rail-w); gap: 48px; margin-top: 36px; justify-content: start; }
-.rail { display: flex; flex-direction: column; gap: 20px; }
-.rail-sticky { position: sticky; top: calc(var(--top-h) + 24px); display: flex; flex-direction: column; gap: 20px; }
-@media (max-width: 1200px) {
-  .home-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
-  .rail-sticky { position: static; }
-}
-
-.feed-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 8px; }
-.feed-head h2 { font-family: var(--serif); font-weight: 500; font-size: 24px; line-height: 30px; margin: 0; }
 
 .post { display: grid; grid-template-columns: 40px 1fr; gap: 12px; padding: 20px 0; border-bottom: 1px solid var(--line); }
 .avatar {
@@ -264,26 +253,6 @@ h1, h2 { color: var(--heading); }
 .post-title { display: block; margin: 4px 0 8px; font-size: 17px; font-weight: 600; line-height: 24px; color: var(--heading); text-decoration: none; }
 .post-title:hover { text-decoration: underline; }
 .post-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; line-height: 20px; color: var(--faint); }
-
-.rail h3 { font-family: var(--serif); font-weight: 500; margin: 0; color: var(--heading); }
-
-.rail .card { padding: 20px; }
-.rail-intro { text-align: center; }
-.rail-intro .brand-mark { width: 30px; height: 30px; margin: 4px auto 10px; display: block; }
-.rail-intro h3 { font-family: var(--display); font-weight: 700; font-size: 20px; line-height: 24px; }
-.rail-intro p { color: var(--text); font-size: 13px; line-height: 20px; margin: 6px 0 16px; }
-.rail-intro .btn + .btn { margin-top: 10px; }
-.rail-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
-.rail-head h3 { font-family: var(--sans); font-weight: 600; font-size: 17px; line-height: 24px; }
-.rail-head a { font-size: 13px; line-height: 20px; color: var(--muted); text-decoration: none; }
-.rail-head a:hover { color: var(--heading); }
-.top-src { display: grid; grid-template-columns: 16px 36px 1fr auto; gap: 10px; align-items: center; padding: 9px 0; }
-.top-src .n { font-size: 14px; font-weight: 600; color: var(--heading); }
-.top-src .avatar { width: 36px; height: 36px; font-size: 14px; }
-.top-src-name { min-width: 0; }
-.top-src a.name { display: block; font-weight: 600; font-size: 15px; line-height: 20px; color: var(--heading); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.top-src a.name:hover { text-decoration: underline; }
-.top-src small { display: block; font-size: 11px; font-weight: 500; line-height: 20px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- inner page headings ---------- */
 .page-head h1 { font-family: var(--serif); font-weight: 600; font-size: 32px; line-height: 36px; margin: 10px 0 8px; letter-spacing: -0.005em; }
@@ -306,8 +275,7 @@ h1, h2 { color: var(--heading); }
 }
 
 /* ---------- daily ---------- */
-/* Daily list + edition page: feed rows (.home-grid, .post) and their extras. */
-.home-grid.flush { margin-top: 8px; }
+/* Daily list: feed rows (.post) and their extras. */
 /* Daily page (DESIGN.md §5): cover card, firm × edition tracker, edition cards. */
 .daily > section { margin-top: 32px; }
 .daily .page-head h1 { margin-bottom: 18px; }
@@ -366,20 +334,44 @@ a.tr-firm:hover span { text-decoration: underline; }
   .tr-count b { display: none; }
   .ed-grid { grid-template-columns: 1fr; }
 }
-.story { scroll-margin-top: 24px; }
+.ed { max-width: 680px; margin-inline: auto; }
 .ed > .back { font-size: 14px; color: var(--muted); text-decoration: none; }
 .ed > .back:hover { color: var(--heading); }
-.ed-head { padding: 18px 0 24px; border-bottom: 1px solid var(--line); margin-bottom: 20px; max-width: 760px; }
+.ed-head { padding: 18px 0 24px; border-bottom: 1px solid var(--line); }
 .ed-head h1 { font-family: var(--serif); font-weight: 600; font-size: 32px; line-height: 36px; margin: 12px 0 10px; }
 .ed-head .lede { color: var(--muted); font-size: 18px; line-height: 24px; font-family: var(--serif); margin: 0; }
 .ed-head .video-link { margin: 12px 0 0; }
-.story h2.post-title { font-family: var(--display); font-size: 20px; font-weight: 700; line-height: 24px; margin: 4px 0 10px; }
-.story-n { font-family: var(--mono); font-weight: 700; color: var(--accent-ink); }
-.story-body { margin: 0 0 14px; white-space: pre-line; font-family: var(--serif); font-size: 20px; line-height: 32px; color: var(--text); }
-.story .why { font-size: 15px; line-height: 21px; }
-.story .post-foot a { color: var(--muted); text-decoration: none; }
-.story .post-foot a:hover { color: var(--accent-ink); text-decoration: underline; }
-.ed-outro { white-space: pre-line; margin: 20px 0 0; font-family: var(--serif); font-size: 20px; line-height: 32px; }
+/* Edition: one pick per row: big rank number, firm line, headline, Why it matters, hidden details, source card(s). */
+.pick { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 0 16px; padding: 28px 0; border-bottom: 1px solid var(--line); scroll-margin-top: calc(var(--top-h) + 16px); }
+.pick-n { font-family: var(--serif); font-weight: 600; font-size: 44px; line-height: 44px; color: var(--accent); }
+.pick-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; line-height: 20px; color: var(--muted); }
+.pick-meta .avatar { width: 22px; height: 22px; font-size: 10px; }
+.pick-meta b { color: var(--heading); font-weight: 600; }
+.pick-title { font-family: var(--display); font-size: 22px; font-weight: 700; line-height: 28px; color: var(--heading); margin: 6px 0 10px; }
+.pick-why { border-left: 3px solid var(--accent); padding: 2px 0 2px 14px; margin: 0 0 14px; font-size: 15px; line-height: 22px; }
+.pick-why b { color: var(--accent-ink); }
+.story-more summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; line-height: 20px; color: var(--heading); }
+.story-more summary::-webkit-details-marker { display: none; }
+.story-more summary:hover { color: var(--accent-ink); }
+.story-more .opened, .story-more[open] .closed { display: none; }
+.story-more[open] .opened { display: inline; }
+.story-more .chev { display: inline-block; transition: transform .15s; }
+.story-more[open] .chev { transform: rotate(180deg); }
+.story-body { margin: 10px 0 2px; padding-left: 14px; border-left: 3px solid var(--line); white-space: pre-line; font-family: var(--serif); font-size: 17px; line-height: 27px; color: var(--text); }
+.src-card { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 12px 14px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line); background: var(--surface); color: var(--text); text-decoration: none; }
+.src-card:hover { background: var(--hover); }
+.src-card .avatar { width: 36px; height: 36px; font-size: 14px; }
+.src-card-who { display: flex; flex-direction: column; min-width: 0; font-size: 13px; line-height: 18px; color: var(--muted); }
+.src-card-who b { font-size: 14px; color: var(--heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.src-go { margin-left: auto; flex: none; font-size: 13px; font-weight: 600; color: var(--heading); }
+.pick .whyrank { margin: 12px 0 0; }
+.ed-outro { white-space: pre-line; margin: 24px 0 0; font-family: var(--serif); font-size: 18px; line-height: 28px; }
+@media (max-width: 560px) {
+  .pick { grid-template-columns: 1fr; }
+  .pick-n { font-size: 36px; line-height: 40px; margin-bottom: 4px; }
+  .src-go { font-size: 0; }
+  .src-go::after { content: "↗"; font-size: 16px; }
+}
 .badge { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: var(--warn-bg); color: var(--warn-ink); margin-left: 8px; }
 
 .article { max-width: 700px; margin-inline: auto; }
@@ -508,5 +500,9 @@ a.tr-firm:hover span { text-decoration: underline; }
   .rank .wbar-track { display: none; }
   .src-row > span, .log-row > span, .rank > span { min-width: 0; overflow-wrap: anywhere; }
   .page-head h1, .article h1, .ed-head h1 { font-size: 28px; line-height: 32px; }
-  .story-body, .article p, .ed-outro { font-size: 18px; line-height: 29px; }
+  .article p { font-size: 18px; line-height: 29px; }
 }
+/* On an edition, "Why this is #N" is a quiet text toggle under the source card, not a box. */
+.pick .whyrank { border: 0; padding: 0; background: none; margin: 10px 0 0; }
+.pick .whyrank summary { font-size: 13px; font-weight: 500; color: var(--muted); }
+.pick .whyrank[open] summary { margin-bottom: 4px; }

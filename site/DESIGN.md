@@ -19,19 +19,18 @@ Reference: Substack's reader pages, mainly [substack.com/explore](https://substa
 ┌──────────────────────────────────────────────────────────────┐
 │ top bar (sticky, 62px): logo · page pills · Read today's ed.  │
 ├──────────────────────────────────────────────────────────────┤
-│  main column (feed, max 680px)          │ right rail 320px   │
-│  centred, max 1048px in total           │ hidden <1200       │
-│  (home: 1184px, no rail)                │                    │
+│  page content, centred (no rail on any page)                 │
+│  inner pages 1048px · editions 680px · home 1184px           │
 ├──────────────────────────────────────────────────────────────┤
 │ bottom bar: logo + disclaimer · page links · Appearance       │
 └──────────────────────────────────────────────────────────────┘
 ```
 
 - Home (`/`) follows Substack's home: a rounded accent banner (`.hero-card`, white serif title, white primary button, counters), then "This week's Top 10s": outlined pill topic filters (`.topic`, black when selected, a › button when they overflow) and a 4-column masonry of story cards (`components/WeekGrid.tsx`, `.masonry` / `.wk`, 3 / 2 / 1 columns below 1200 / 900 / 560px). A card is a light grey (`--hover`) rounded box: logo + firm, headline at 17px / 400, Why it matters in a white inset box, category tag + "#N · date". The newest #1 story is a big card spanning 2 columns with a logo cover. Home is up to 1184px wide (`--home-w`), no rail.
-- Each edition (`/daily/<date>`) uses a feed column of `.post` rows split by hairlines, plus the right rail (`components/SiteRail.tsx`). Daily (`/daily`) is the exception: no rail, a cover card for the latest edition, the firm × day tracker (`.tracker`, horizontal scroll with a sticky firm column on phones) and a 3-column grid of edition cards (`.ed-card`). On an edition page each row is one story (firm logo, number + source, headline, body, Why it matters, Why this is #N, source links).
+- Each edition (`/daily/<date>`) is one 680px column, no rail (pomo651, Dec 14, 2026): eyebrow "<day> · Top N picks", then one `.pick` row per story, **ordered by score** (the publish-time ranking snapshot; `#s-N` anchors keep the editor's numbering). A row: big orange serif rank number (44px), logo + firm + category tag + score, headline (SF Pro Display 22 / 700 / 28), Why it matters with an orange left rule, then **Show details ▾** (the story body, hidden by default, serif 17 / 27 with a grey left rule; opens by itself when the URL has `#s-N`, `components/OpenFromHash.tsx`), one **source card** per source (`.src-card`: logo, @handle or host, "Post on X" / "Thread on Reddit" / "Page on <host>", "Read the original ↗" in a new tab), and a quiet "Why this is #N" toggle. Daily (`/daily`) has a cover card for the latest edition, the firm × day tracker (`.tracker`, horizontal scroll with a sticky firm column on phones) and a 3-column grid of edition cards (`.ed-card`).
 - No sidebar (pomo651, Dec 14, 2026; Substack home has none). The top bar (`components/SiteHeader.tsx`, `.topbar`) holds the logo, the four pages as topic-style pills (`.nav a`, black when current) and the primary button; it is as wide as home (1184px). The bottom bar (`components/SiteFooter.tsx`, `.footer`) holds the logo, the disclaimer, the page links and the theme switch. Shared logo + page list: `components/Brand.tsx`.
-- Content is centred, max width 1048px (`--content-w` = feed 680 + gap 48 + rail 320), via `.page` in `app/(site)/layout.tsx`. Source pages and other article pages centre their 700px column.
-- Below 820px the top bar wraps: logo + button on one row, the page pills scroll sideways on the next. The rail stacks under the feed and the bottom bar stacks into one column.
+- Content is centred, max width 1048px (`--content-w`), via `.page` in `app/(site)/layout.tsx`. Source pages and other article pages centre their 700px column.
+- Below 820px the top bar wraps: logo + button on one row, the page pills scroll sideways on the next. The bottom bar stacks into one column.
 - Side gutter on phones: 16px. No horizontal page scroll.
 
 ## 3. Type
@@ -43,7 +42,8 @@ Sizes are measured from Substack's live pages (explore, jobs, a post on on.subst
 | Hero h1 | Spectral | clamp(34px, 4.4vw, 55px) / 400 / 1.24 | jobs hero (Cahuenga 55/400) |
 | Article h1 (edition, source, inner pages) | Spectral | 32px / 600 / 36px | post title |
 | Subtitle / lede | Spectral | 18px / 400 / 24px, `--muted` | post subtitle |
-| Article body (edition stories, source pages) | Spectral | 20px / 400 / 32px (18/29 on phones) | post body |
+| Article body (source pages) | Spectral | 20px / 400 / 32px (18/29 on phones) | post body |
+| Edition story details (hidden by default) | Spectral | 17px / 400 / 27px | (ours: shorter, it's the secondary text) |
 | Article h2 | Spectral | 27.5px / 600 / 32px | post h3 |
 | Section h2 | Spectral | 24px / 500 / 30px | explore h4 (Cahuenga 24/500) |
 | Card title, story headline | SF Pro Display (`--display`) | 20px / 700 / 24px | explore / jobs cards |
@@ -65,7 +65,7 @@ Set on `<html>` by two attributes: `data-theme` (`light` | `dark`) and `data-acc
 | Token | Light | Dark | Use |
 |---|---|---|---|
 | `--bg` | `#ffffff` | `#151617` | page |
-| `--surface` | `#ffffff` | `#1c1d1f` | cards, rail |
+| `--surface` | `#ffffff` | `#1c1d1f` | cards |
 | `--surface-2` | `#f0f0f0` | `#2a2b2d` | secondary button, hover, chips |
 | `--line` | `#e6e6e6` | `#2e3033` | hairlines |
 | `--text` | `#363737` | `#ececec` | body |

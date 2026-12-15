@@ -5,7 +5,8 @@ import { getEdition, isPreview } from "@/lib/db";
 import { OwnerPanel } from "@/components/OwnerPanel";
 import { WhyRank } from "@/components/WhyRank";
 import { Logo } from "@/components/Logo";
-import { SiteRail } from "@/components/SiteRail";
+import { OpenFromHash } from "@/components/OpenFromHash";
+import { CATEGORY_LABEL, type RankedItem, type Section } from "@/lib/types";
 
 // "x.com/Tradeify/status/1" → "@Tradeify", "https://help.topstep.com/en/x" → "help.topstep.com"
 function label(u: string) {
@@ -17,6 +18,28 @@ function label(u: string) {
   } catch {
     return u;
   }
+}
+
+// What the source link points at, for the source card: "Post on X", "Thread on Reddit", "Page on tradeify.co".
+function kind(u: string) {
+  try {
+    const h = new URL(u).hostname.replace(/^www\./, "");
+    if (h === "x.com" || h === "twitter.com") return "Post on X";
+    if (h.endsWith("reddit.com")) return "Thread on Reddit";
+    if (h.endsWith("youtube.com") || h === "youtu.be") return "Video on YouTube";
+    if (h === "t.me") return "Post on Telegram";
+    return `Page on ${h}`;
+  } catch {
+    return "Original source";
+  }
+}
+
+// Top N order: by the score of the picked item each section cites (snapshot taken at publish).
+// Sections with no matching pick keep the editor's order after the scored ones. #s-N anchors keep the editor's numbering.
+function ranked(sections: Section[], items: RankedItem[] = []) {
+  return sections
+    .map((s, i) => ({ s, i, r: items.find((x) => x.status === "picked" && (s.sources ?? []).includes(x.url)) }))
+    .sort((a, b) => (b.r?.score ?? -1) - (a.r?.score ?? -1) || a.i - b.i);
 }
 
 export const dynamic = "force-dynamic";
@@ -46,7 +69,7 @@ export default async function EditionPage({ params, searchParams }: Props) {
       {e.status === "draft" && <div className="draft-banner" style={{ marginTop: 14 }}>Draft, not approved or sent. Visible only with the preview key.</div>}
       {drafts && <OwnerPanel date={date} status={e.status} video={e.video} review={e.review} />}
       <header className="ed-head">
-        <div className="eyebrow">{day}</div>
+        <div className="eyebrow">{day}{e.ranking ? ` · Top ${e.sections.length} picks` : ""}</div>
         <h1>{e.subject}</h1>
         {e.intro && <p className="lede">{e.intro}</p>}
         {e.video?.video_url && (
@@ -56,39 +79,41 @@ export default async function EditionPage({ params, searchParams }: Props) {
           </p>
         )}
       </header>
-      <div className="home-grid flush">
-        <div>
-          <div className="feed-head">
-            <h2>Today&apos;s {e.sections.length === 1 ? "story" : `${e.sections.length} stories`}</h2>
-          </div>
-          {e.sections.map((s, i) => {
-            const src = s.sources?.[0];
-            return (
-              <section className="post story" id={`s-${i + 1}`} key={i}>
-                <Logo name={s.headline} url={src} />
-                <div>
-                  <div className="post-meta">
-                    <span className="story-n">{String(i + 1).padStart(2, "0")}</span>
-                    {src && <b>{label(src)}</b>}
-                  </div>
-                  <h2 className="post-title">{s.headline}</h2>
+      {ranked(e.sections, e.ranking?.items).map(({ s, i, r }, k) => {
+        const src = s.sources?.[0];
+        return (
+          <section className="pick" id={`s-${i + 1}`} key={i}>
+            <div className="pick-n">{k + 1}</div>
+            <div className="pick-main">
+              <div className="pick-meta">
+                <Logo name={r?.firm ?? s.headline} firm={r?.firm} url={src} className="sm" />
+                <b>{r?.firm ?? (src ? label(src) : "")}</b>
+                {r?.category && <span className="tag">{CATEGORY_LABEL[r.category]}</span>}
+                {r && <span>score <b>{r.score}</b></span>}
+              </div>
+              <h2 className="pick-title">{s.headline}</h2>
+              {s.why && <p className="pick-why"><b>Why it matters</b> {s.why}</p>}
+              {s.body && (
+                <details className="story-more">
+                  <summary><span className="closed">Show details</span><span className="opened">Hide details</span> <span className="chev" aria-hidden>▾</span></summary>
                   <p className="story-body">{s.body}</p>
-                  {s.why && <p className="why"><b>Why it matters: </b>{s.why}</p>}
-                  {e.ranking && <WhyRank ranking={e.ranking} sources={s.sources ?? []} />}
-                  {s.sources && s.sources.length > 0 && (
-                    <div className="post-foot">
-                      {s.sources.map((u) => <a key={u} href={u} target="_blank" rel="noreferrer">via {label(u)} ↗</a>)}
-                    </div>
-                  )}
-                </div>
-              </section>
-            );
-          })}
-          {e.outro && <p className="ed-outro">{e.outro}</p>}
-          <p className="disclaimer">Not financial advice. Prop firm accounts are mostly simulated, and most traders do not receive a payout.</p>
-        </div>
-        <aside className="rail"><SiteRail /></aside>
-      </div>
+                </details>
+              )}
+              {s.sources?.map((u) => (
+                <a className="src-card" key={u} href={u} target="_blank" rel="noreferrer">
+                  <Logo name={label(u)} url={u} />
+                  <span className="src-card-who"><b>{label(u)}</b>{kind(u)}</span>
+                  <span className="src-go">Read the original ↗</span>
+                </a>
+              ))}
+              {e.ranking && <WhyRank ranking={e.ranking} sources={s.sources ?? []} />}
+            </div>
+          </section>
+        );
+      })}
+      <OpenFromHash />
+      {e.outro && <p className="ed-outro">{e.outro}</p>}
+      <p className="disclaimer">Not financial advice. Prop firm accounts are mostly simulated, and most traders do not receive a payout.</p>
     </div>
   );
 }
