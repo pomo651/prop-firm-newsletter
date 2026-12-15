@@ -16,19 +16,22 @@ Reference: Substack's reader pages, mainly [substack.com/explore](https://substa
 ## 2. Layout
 
 ```
-┌──────────┬───────────────────────────────────────┬──────────────┐
-│ sidebar  │  main column (feed, max 680px)        │ right rail   │
-│ 240px    │  centred, max 1048px in total         │ 320px        │
-│ icon nav │                                       │ editions     │
-│ CTA      │                                       │ hidden <1200 │
-│ theme    │                                       │              │
-└──────────┴───────────────────────────────────────┴──────────────┘
+┌──────────────────────────────────────────────────────────────┐
+│ top bar (sticky, 62px): logo · page pills · Read today's ed.  │
+├──────────────────────────────────────────────────────────────┤
+│  main column (feed, max 680px)          │ right rail 320px   │
+│  centred, max 1048px in total           │ hidden <1200       │
+│  (home: 1184px, no rail)                │                    │
+├──────────────────────────────────────────────────────────────┤
+│ bottom bar: logo + disclaimer · page links · Appearance       │
+└──────────────────────────────────────────────────────────────┘
 ```
 
 - Home (`/`) follows Substack's home: a rounded accent banner (`.hero-card`, white serif title, white primary button, counters), then "This week's Top 10s": outlined pill topic filters (`.topic`, black when selected, a › button when they overflow) and a 4-column masonry of story cards (`components/WeekGrid.tsx`, `.masonry` / `.wk`, 3 / 2 / 1 columns below 1200 / 900 / 560px). A card is a light grey (`--hover`) rounded box: logo + firm, headline at 17px / 400, Why it matters in a white inset box, category tag + "#N · date". The newest #1 story is a big card spanning 2 columns with a logo cover. Home is up to 1184px wide (`--home-w`), no rail.
 - Each edition (`/daily/<date>`) uses a feed column of `.post` rows split by hairlines, plus the right rail (`components/SiteRail.tsx`). Daily (`/daily`) is the exception: no rail, a cover card for the latest edition, the firm × day tracker (`.tracker`, horizontal scroll with a sticky firm column on phones) and a 3-column grid of edition cards (`.ed-card`). On an edition page each row is one story (firm logo, number + source, headline, body, Why it matters, Why this is #N, source links).
-- Content is centred in the space right of the sidebar, max width 1048px (`--content-w` = feed 680 + gap 48 + rail 320), via `.page` in `app/(site)/layout.tsx`. Source pages and other article pages centre their 700px column.
-- Below 820px the sidebar becomes a top bar (logo, nav, theme controls) and the rail stacks under the feed.
+- No sidebar (pomo651, Dec 14, 2026; Substack home has none). The top bar (`components/SiteHeader.tsx`, `.topbar`) holds the logo, the four pages as topic-style pills (`.nav a`, black when current) and the primary button; it is as wide as home (1184px). The bottom bar (`components/SiteFooter.tsx`, `.footer`) holds the logo, the disclaimer, the page links and the theme switch. Shared logo + page list: `components/Brand.tsx`.
+- Content is centred, max width 1048px (`--content-w` = feed 680 + gap 48 + rail 320), via `.page` in `app/(site)/layout.tsx`. Source pages and other article pages centre their 700px column.
+- Below 820px the top bar wraps: logo + button on one row, the page pills scroll sideways on the next. The rail stacks under the feed and the bottom bar stacks into one column.
 - Side gutter on phones: 16px. No horizontal page scroll.
 
 ## 3. Type
@@ -47,7 +50,7 @@ Sizes are measured from Substack's live pages (explore, jobs, a post on on.subst
 | Feed post title | System sans | 17px / 600 / 24px | explore feed |
 | UI body copy | System sans | 15px / 400 / 1.4 | feed preview text |
 | Hero paragraph, page intro | System sans | 17px / 400 / 23px | jobs copy |
-| Nav | System sans | 15px / 500 / 20px (active 600) | sidebar |
+| Nav pill | System sans | 15px / 500 / 20px (active 600) | home topic pills |
 | Button | System sans | 15px / 600 / 20px | "Start publishing" |
 | Chip, tab, meta (name · time), card text | System sans | 13px / 600 or 400 / 20px | explore chips, bylines |
 | Small byline, date | System sans | 11px / 500 / 20px | SF Compact 11/500 |
@@ -94,6 +97,6 @@ Set on `<html>` by two attributes: `data-theme` (`light` | `dark`) and `data-acc
 
 ## 6. Theme + accent switch
 
-- Sidebar footer, one row: **Appearance** = Auto / Light / Dark (Substack's settings choice), with two colour dots right beside it for the **accent** (Orange default, Green).
+- Bottom bar, right side: **Appearance** = Auto / Light / Dark (Substack's settings choice), with two colour dots right beside it for the **accent** (Orange default, Green).
 - Defaults: Auto + Orange. Saved in `localStorage` (`ft-theme`, `ft-accent`). A tiny inline script sets the attributes before first paint so there is no flash.
 - URL override for sharing a comparison: `?theme=dark&accent=orange` (also saved).
