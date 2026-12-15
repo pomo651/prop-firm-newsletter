@@ -268,6 +268,15 @@
 .dq-home-flow .dq-home-num { font-family: var(--dq-serif); color: var(--dq-primary-ink); font-size: 28px; font-weight: 400; margin-right: 8px; }
 .dq-home-phone { width: 240px; border-radius: 36px; padding: 8px; background: var(--heading); box-shadow: var(--dq-shadow); }
 .dq-home-phone img { border-radius: 28px; width: 100%; }
+:root[data-theme="dark"] .dq-home-phone { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line), var(--dq-shadow); }
+/* Screenshots follow the reader's theme and accent (desk/home/ThemedShot.tsx): only the matching one shows.
+   With no theme set yet (no JS), the light orange one shows. */
+.dq-home img.dq-themed { display: none; }
+:root:not([data-theme]) .dq-home img.dq-themed.light-orange,
+:root[data-theme="light"]:not([data-accent="green"]) .dq-home img.dq-themed.light-orange,
+:root[data-theme="light"][data-accent="green"] .dq-home img.dq-themed.light-green,
+:root[data-theme="dark"]:not([data-accent="green"]) .dq-home img.dq-themed.dark-orange,
+:root[data-theme="dark"][data-accent="green"] .dq-home img.dq-themed.dark-green { display: block; }
 
 /* Streaks: the accent banner again (.hero-card), with a white card on it. */
 .dq-home-band { margin-top: 0; text-align: left; }

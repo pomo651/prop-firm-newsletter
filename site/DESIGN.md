@@ -114,5 +114,5 @@ Added Dec 15, 2026, when DeskHQ moved in (docs/desk/ARCHITECTURE.md §0). The de
 | Icons | Line icons in the tab bars (`desk/components/Nav.tsx`). No emoji in buttons, tabs or headings. Emoji stay only inside the rooms' own world: 🐱 Tangerine, ☕ tea room, 📋 meeting room, 🎧 Wired in |
 | Status | Word + symbol + colour, never colour alone: PLANNED stamp, ✓ Kept / ✗ Broke, ✓ / ✗ days |
 | 3D floor | The scene (carpet, oak, glass, dark name tags, the ＋ tags on free desks) keeps its daytime look in both themes; it is a view into a room, not page chrome |
-| Landing | Home style: `.hero-card` banner, live floor in a browser frame, topic-pill room tabs, grey rounded cards, a second accent banner for streaks |
+| Landing | Home style: `.hero-card` banner, live floor in a browser frame, topic-pill room tabs, grey rounded cards, a second accent banner for streaks. Product screenshots must match the reader's look: one picture per theme × accent (`desk/home/ThemedShot.tsx`), taken without the site top bar |
 | Phone | Desk pages can't be pinch-zoomed (only under `/desk`), inputs are 16px, the bottom tab bar holds the accent + (Log trade) |
