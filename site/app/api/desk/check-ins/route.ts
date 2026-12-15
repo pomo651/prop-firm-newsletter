@@ -38,7 +38,9 @@ export async function POST(request: NextRequest) {
       const n = checkInNotice(r.kind, new Date(r.started_at), new Date(r.stop_at), r.time_zone, r.gate_due);
       const payload = JSON.stringify({
         ...n,
-        url: "/desk/office",
+        // Absolute: phones that added the app before the move (2026-12-15) still get pushes through
+        // blackout-clock's service worker, where a bare /desk/office path would not exist.
+        url: new URL("/desk/office", request.nextUrl.origin).href,
         tag: "desk-check-in",
         actions: r.kind === "stopped" ? [] : [{ action: "still-working", title: "Still working" }],
       });

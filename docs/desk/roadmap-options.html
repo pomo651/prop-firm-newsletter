@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DeskHQ Roadmap · 2 个方案</title>
+  <style>
+    :root {
+      --bg: #fafaf8;
+      --surface: #ffffff;
+      --text: #1a1a1a;
+      --muted: #6b7280;
+      --accent: #2563eb;
+      --border: #e5e7eb;
+      --done: #059669;
+      --progress: #d97706;
+      --blocked: #dc2626;
+      --killed: #6b7280;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 40px 20px;
+    }
+    .container { max-width: 1100px; margin: 0 auto; }
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 32px;
+      margin-bottom: 24px;
+    }
+    h1 { font-size: 32px; margin-bottom: 4px; letter-spacing: -0.02em; }
+    h2 { font-size: 22px; margin: 28px 0 14px; letter-spacing: -0.01em; }
+    h3 { font-size: 16px; margin: 16px 0 8px; }
+    h4 { font-size: 14px; margin: 12px 0 6px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .meta { color: var(--muted); font-size: 14px; margin-top: 8px; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 16px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+    .badge-draft { background: #fef3c7; color: #92400e; }
+    .badge-done { background: #d1fae5; color: #065f46; }
+    .badge-progress { background: #fed7aa; color: #9a3412; }
+    .badge-blocked { background: #fee2e2; color: #991b1b; }
+    .badge-killed { background: #e5e7eb; color: #4b5563; }
+    .badge-unknown { background: #ddd6fe; color: #5b21b6; }
+    .badge-blue { background: #dbeafe; color: #1e40af; }
+    .north-star {
+      background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+      border: 1px solid #bae6fd;
+      padding: 20px;
+      border-radius: 10px;
+      margin: 16px 0;
+      font-size: 16px;
+      line-height: 1.7;
+    }
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      margin: 12px 0;
+    }
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { background: #f9fafb; font-weight: 600; font-size: 13px; }
+    .phase {
+      border-left: 4px solid var(--accent);
+      padding: 4px 0 4px 20px;
+      margin: 24px 0;
+    }
+    .phase-header { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; flex-wrap: wrap; }
+    .phase-title { font-size: 18px; font-weight: 600; }
+    .phase-meta { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+    .scope-list {
+      list-style: none;
+      padding: 0;
+      margin: 8px 0;
+    }
+    .scope-list li {
+      padding: 5px 0 5px 26px;
+      position: relative;
+      font-size: 14px;
+    }
+    .scope-list li::before {
+      position: absolute;
+      left: 0;
+      top: 5px;
+      font-weight: 700;
+    }
+    .scope-in li::before { content: "✓"; color: var(--done); }
+    .scope-out li::before { content: "✗"; color: var(--killed); }
+    .question {
+      background: #fffbeb;
+      border-left: 4px solid #f59e0b;
+      padding: 14px 18px;
+      margin: 12px 0;
+      border-radius: 0 8px 8px 0;
+    }
+    .question-q { font-weight: 600; margin-bottom: 6px; font-size: 15px; }
+    .question-rec { color: #4b5563; font-size: 13px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    code {
+      background: #f3f4f6;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 13px;
+    }
+    .warn-box {
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: #fee2e2;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #991b1b;
+    }
+    .info-box {
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: #eff6ff;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #1e40af;
+      border-left: 4px solid #2563eb;
+    }
+    .ascii-box {
+      background: #f3f4f6;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 20px;
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 13px;
+      line-height: 1.7;
+      overflow-x: auto;
+      white-space: pre;
+      margin: 12px 0;
+    }
+    .verdict-box {
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin: 12px 0;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+    footer {
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+      padding: 24px 0;
+    }
+    @media (max-width: 720px) {
+      body { padding: 16px 8px; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    
+    /* ---- Mockup only: DeskHQ tokens from app/(deskhq)/desk.css ---- */
+    .mock { --dq-sunk:#f4f6f8; --dq-text:#1d2433; --dq-muted:#6b7280; --dq-line:#e6e8ec; --dq-ink:#1d2433; --dq-primary:#0b7a5e; --dq-primary-soft:#e6f3ee; --dq-social:#6a4fd1; --dq-social-soft:#f1edfc; --dq-wait:#8a5a00; --dq-wait-bg:#fff1dc;
+      background:#fff; border:1px solid var(--border); border-radius:12px; padding:18px; margin:14px 0; color:var(--dq-text); font-size:13px; line-height:1.45; }
+    .mhead { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+    .brand { font-size:18px; font-weight:900; letter-spacing:-0.03em; } .brand b { color:var(--dq-primary); }
+    .pills { display:flex; gap:2px; padding:4px; border-radius:999px; background:var(--dq-sunk); }
+    .pills span { padding:4px 12px; border-radius:999px; color:var(--dq-muted); font-weight:600; }
+    .pills span.on { background:var(--dq-ink); color:#fff; }
+    .stage { border:1px solid var(--dq-line); border-radius:16px; margin-bottom:10px; overflow:hidden; }
+    .stage.cur { border:2px solid var(--dq-primary); }
+    .shead { display:flex; align-items:center; gap:10px; padding:12px 14px; cursor:pointer; user-select:none; }
+    .stage.cur .shead { background:var(--dq-primary-soft); }
+    .shead .chev { width:18px; color:var(--dq-muted); transition:transform .15s; }
+    .stage.open .chev { transform:rotate(90deg); }
+    .sname { font-size:16px; font-weight:800; }
+    .sgoal { color:var(--dq-muted); flex:1; }
+    .tag { font-size:11px; font-weight:700; padding:2px 9px; border-radius:999px; white-space:nowrap; }
+    .tag.now { background:var(--dq-primary); color:#fff; }
+    .tag.closed { background:var(--dq-sunk); color:var(--dq-muted); border:1px dashed #b8bec8; }
+    .tag.done { background:#e7f4ec; color:#23704a; }
+    .count { color:var(--dq-muted); font-size:12px; white-space:nowrap; }
+    .sbody { display:none; padding:4px 14px 14px; }
+    .stage.open .sbody { display:block; }
+    .exit { background:var(--dq-wait-bg); color:var(--dq-wait); border-radius:10px; padding:6px 10px; font-size:12px; font-weight:600; margin:8px 0 10px; }
+    .board { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:10px; }
+    .col { background:var(--dq-sunk); border-radius:12px; padding:8px; min-height:120px; }
+    .col h5 { font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:var(--dq-muted); margin:2px 4px 8px; display:flex; justify-content:space-between; }
+    .card { background:#fff; border:1px solid var(--dq-line); border-radius:10px; padding:8px 10px; margin-bottom:6px; }
+    .card .t { font-weight:600; }
+    .card .m { color:var(--dq-muted); font-size:11px; margin-top:3px; display:flex; gap:6px; flex-wrap:wrap; }
+    .chip { font-size:10.5px; font-weight:700; padding:1px 7px; border-radius:999px; background:var(--dq-sunk); }
+    .chip.idea { background:var(--dq-social-soft); color:var(--dq-social); }
+    .chip.bug { background:#fdecea; color:#b42318; }
+    .empty { color:var(--dq-muted); font-size:12px; padding:6px 4px; }
+    /* option B */
+    .steps { display:flex; align-items:stretch; gap:0; margin-bottom:14px; }
+    .step { flex:1; position:relative; padding:10px 12px 10px 22px; background:var(--dq-sunk); cursor:pointer; clip-path:polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%, 14px 50%); margin-right:-8px; }
+    .step:first-child { clip-path:polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%); padding-left:14px; border-radius:12px 0 0 12px; }
+    .step .n { font-weight:800; font-size:14px; } .step .s { font-size:11px; color:var(--dq-muted); }
+    .step.cur { background:var(--dq-primary); color:#fff; } .step.cur .s { color:rgb(255 255 255 / .85); }
+    .step.sel:not(.cur) { background:#dfe3e8; }
+    .step.closed .n::after { content:" 🔒"; font-size:11px; }
+    .panel { display:none; } .panel.on { display:block; }
+    .pbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+    .ptitle { font-size:18px; font-weight:800; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <h1>DeskHQ Roadmap · 2 个方案</h1>
+  <div class="meta">2026-11-11 · 页面地址 <code>/admin/roadmap</code> · 只有 staff 能进（沿用现有 /admin 的权限）</div>
+  <div class="meta"><span class="badge badge-draft">待选</span> 两个方案都可以点：阶段能展开 / 切换。卡片内容是按今天的进度写的示例</div>
+</header>
+
+<div class="section">
+  <h2 style="margin-top:0">阶段（两个方案一样）</h2>
+  <div class="ascii-box">Alpha（现在）──自己用一周没问题──▶ Pre-beta ──准备好──▶ Beta（限 20 人）──发帖、收反馈──▶ 再看</div>
+  <table>
+    <tr><th>阶段</th><th>要做的事</th><th>过关条件</th></tr>
+    <tr><td><b>Alpha</b> <span class="badge badge-done">现在</span></td><td>你有想法直接告诉我，我加卡片、做、挪到 Done</td><td>自己用一周（11-11 → 11-18 左右）没问题</td></tr>
+    <tr><td><b>Pre-beta</b></td><td>为 beta 做准备</td><td>你说可以开始 beta</td></tr>
+    <tr><td><b>Beta</b></td><td>限 20 人，发帖，收集反馈</td><td>看反馈再定</td></tr>
+  </table>
+  <p class="meta">每个阶段一个看板，4 列：<b>Ideas</b>（你随口说的想法）· <b>To do</b>（决定做）· <b>Doing</b> · <b>Done</b>。</p>
+</div>
+
+<!-- ============ A ============ -->
+<div class="section">
+  <div class="phase-header"><span class="phase-title">方案 A · 阶段折叠列表</span><span class="badge badge-done">按你描述的样子</span></div>
+  <div class="phase-meta">阶段从上往下排。Alpha 默认展开显示看板；Pre-beta、Beta 显示为“关闭”，点开是同样的 4 列看板。</div>
+
+  <div class="mock" id="optA">
+    <div class="mhead"><span class="brand">Desk<b>HQ</b> <span style="font-weight:600;color:#6b7280;font-size:14px">admin</span></span><span class="pills"><span>Feedback</span><span class="on">Roadmap</span></span></div>
+
+    <div class="stage cur open">
+      <div class="shead"><span class="chev">▶</span><span class="sname">Alpha</span><span class="tag now">● Now</span><span class="sgoal">Use it ourselves for a week</span><span class="count">2 ideas · 3 to do · 1 doing · 4 done</span></div>
+      <div class="sbody">
+        <div class="exit">Exit: one week of our own use with no blocking bugs (≈ Nov 18)</div>
+        <div class="board">
+          <div class="col"><h5>Ideas <span>2</span></h5>
+            <div class="card"><div class="t">/me opens as a card over the floor</div><div class="m"><span class="chip idea">idea</span>Nov 11</div></div>
+            <div class="card"><div class="t">System lines in #floor (“Mia sat down”)</div><div class="m"><span class="chip idea">idea</span>Nov 11</div></div>
+          </div>
+          <div class="col"><h5>To do <span>3</span></h5>
+            <div class="card"><div class="t">Tea room: test on two real devices</div><div class="m"><span class="chip">test</span></div></div>
+            <div class="card"><div class="t">Admin roadmap page</div><div class="m"><span class="chip">build</span></div></div>
+            <div class="card"><div class="t">Fix bugs found in the trial week</div><div class="m"><span class="chip bug">bug</span></div></div>
+          </div>
+          <div class="col"><h5>Doing <span>1</span></h5>
+            <div class="card"><div class="t">Trial week: use DeskHQ daily</div><div class="m">Nov 11 → 18</div></div>
+          </div>
+          <div class="col"><h5>Done <span>4</span></h5>
+            <div class="card"><div class="t">Journal / Rules / Streaks over the floor</div><div class="m">61a84b5 · Nov 11</div></div>
+            <div class="card"><div class="t">#floor chat + 🎧 Wired in</div><div class="m">0bb0bb0 · Nov 11</div></div>
+            <div class="card"><div class="t">Feedback button + suggestion box</div><div class="m">20eeb62 · Nov 11</div></div>
+            <div class="card"><div class="t">Homepage version B</div><div class="m">f5c640f · Nov 11</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="shead"><span class="chev">▶</span><span class="sname">Pre-beta</span><span class="tag closed">Closed</span><span class="sgoal">Get ready for beta</span><span class="count">1 to do</span></div>
+      <div class="sbody">
+        <div class="exit">Exit: you say “start beta”</div>
+        <div class="board">
+          <div class="col"><h5>Ideas <span>0</span></h5><div class="empty">Nothing yet</div></div>
+          <div class="col"><h5>To do <span>1</span></h5><div class="card"><div class="t">Feedback email via Resend</div><div class="m"><span class="chip">build</span>deferred from Alpha</div></div></div>
+          <div class="col"><h5>Doing <span>0</span></h5></div>
+          <div class="col"><h5>Done <span>0</span></h5></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="shead"><span class="chev">▶</span><span class="sname">Beta</span><span class="tag closed">Closed</span><span class="sgoal">20 traders · posts · collect feedback</span><span class="count">0/20 seats</span></div>
+      <div class="sbody">
+        <div class="exit">Exit: decide after reading the feedback</div>
+        <div class="board">
+          <div class="col"><h5>Ideas <span>0</span></h5></div>
+          <div class="col"><h5>To do <span>0</span></h5></div>
+          <div class="col"><h5>Doing <span>0</span></h5></div>
+          <div class="col"><h5>Done <span>0</span></h5></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <ul class="scope-list scope-in"><li>一眼看到全部阶段和每个阶段的数量</li><li>可以同时展开两个阶段对比（比如 Alpha 剩下的挪到 Pre-beta）</li><li>手机上也好用：上下滚</li></ul>
+    <ul class="scope-list scope-out"><li>阶段多了以后页面变长（但目前只有 3 个）</li></ul>
+  </div>
+</div>
+
+<!-- ============ B ============ -->
+<div class="section">
+  <div class="phase-header"><span class="phase-title">方案 B · 顶部阶段条 + 一个看板</span><span class="badge badge-blue">更像进度条</span></div>
+  <div class="phase-meta">上面一条箭头阶段条，当前阶段是绿色，后面的带 🔒。点哪个阶段，下面就换成那个阶段的看板。</div>
+
+  <div class="mock" id="optB">
+    <div class="mhead"><span class="brand">Desk<b>HQ</b> <span style="font-weight:600;color:#6b7280;font-size:14px">admin</span></span><span class="pills"><span>Feedback</span><span class="on">Roadmap</span></span></div>
+    <div class="steps">
+      <div class="step cur sel" data-p="b1"><div class="n">● Alpha</div><div class="s">Now · own use, 1 week</div></div>
+      <div class="step closed" data-p="b2"><div class="n">Pre-beta</div><div class="s">Get ready</div></div>
+      <div class="step closed" data-p="b3"><div class="n">Beta</div><div class="s">20 traders · feedback</div></div>
+      <div class="step closed" data-p="b4"><div class="n">Next</div><div class="s">Decide later</div></div>
+    </div>
+    <div class="panel on" id="b1">
+      <div class="pbar"><span class="ptitle">Alpha</span><span class="exit" style="margin:0">Exit: one week of our own use with no blocking bugs (≈ Nov 18)</span></div>
+      <div class="board">
+        <div class="col"><h5>Ideas <span>2</span></h5>
+          <div class="card"><div class="t">/me opens as a card over the floor</div><div class="m"><span class="chip idea">idea</span>Nov 11</div></div>
+          <div class="card"><div class="t">System lines in #floor</div><div class="m"><span class="chip idea">idea</span>Nov 11</div></div>
+        </div>
+        <div class="col"><h5>To do <span>3</span></h5>
+          <div class="card"><div class="t">Tea room: test on two real devices</div><div class="m"><span class="chip">test</span></div></div>
+          <div class="card"><div class="t">Admin roadmap page</div><div class="m"><span class="chip">build</span></div></div>
+          <div class="card"><div class="t">Fix bugs found in the trial week</div><div class="m"><span class="chip bug">bug</span></div></div>
+        </div>
+        <div class="col"><h5>Doing <span>1</span></h5>
+          <div class="card"><div class="t">Trial week: use DeskHQ daily</div><div class="m">Nov 11 → 18</div></div>
+        </div>
+        <div class="col"><h5>Done <span>4</span></h5>
+          <div class="card"><div class="t">Journal / Rules / Streaks over the floor</div><div class="m">61a84b5</div></div>
+          <div class="card"><div class="t">#floor chat + 🎧 Wired in</div><div class="m">0bb0bb0</div></div>
+          <div class="card"><div class="t">Feedback button + suggestion box</div><div class="m">20eeb62</div></div>
+          <div class="card"><div class="t">Homepage version B</div><div class="m">f5c640f</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="panel" id="b2">
+      <div class="pbar"><span class="ptitle">Pre-beta <span class="tag closed">Closed</span></span><span class="exit" style="margin:0">Exit: you say “start beta”</span></div>
+      <div class="board"><div class="col"><h5>Ideas</h5></div><div class="col"><h5>To do <span>1</span></h5><div class="card"><div class="t">Feedback email via Resend</div><div class="m"><span class="chip">build</span></div></div></div><div class="col"><h5>Doing</h5></div><div class="col"><h5>Done</h5></div></div>
+    </div>
+    <div class="panel" id="b3">
+      <div class="pbar"><span class="ptitle">Beta <span class="tag closed">Closed</span></span><span class="exit" style="margin:0">20 seats · 0 taken</span></div>
+      <div class="board"><div class="col"><h5>Ideas</h5></div><div class="col"><h5>To do</h5></div><div class="col"><h5>Doing</h5></div><div class="col"><h5>Done</h5></div></div>
+    </div>
+    <div class="panel" id="b4">
+      <div class="pbar"><span class="ptitle">Next <span class="tag closed">Closed</span></span><span class="exit" style="margin:0">Decide after beta feedback</span></div>
+      <div class="board"><div class="col"><h5>Ideas</h5></div><div class="col"><h5>To do</h5></div><div class="col"><h5>Doing</h5></div><div class="col"><h5>Done</h5></div></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <ul class="scope-list scope-in"><li>“我们在哪一步”最直观，像产品路线图</li><li>页面短，永远只有一个看板</li></ul>
+    <ul class="scope-list scope-out"><li>不能同时看两个阶段</li><li>其他阶段的数量要点进去才看得到</li><li>手机上箭头条要缩成小圆点</li></ul>
+  </div>
+</div>
+
+<div class="section">
+  <h2 style="margin-top:0">对比</h2>
+  <table>
+    <tr><th></th><th>A · 折叠列表</th><th>B · 阶段条</th></tr>
+    <tr><td>和你描述的一致</td><td>✓ “alpha 一个看板，下面 pre-beta 关闭，可以点开”</td><td>~ 关闭的阶段在上面一排</td></tr>
+    <tr><td>一眼看全局</td><td>✓ 每个阶段的数量都在标题上</td><td>✓ 阶段顺序最清楚</td></tr>
+    <tr><td>同时看两个阶段</td><td>✓</td><td>✗</td></tr>
+    <tr><td>手机</td><td>✓</td><td>~</td></tr>
+  </table>
+  <div class="verdict-box"><b>推荐 A。</b>它就是你描述的样子，3 个阶段也不会太长。</div>
+  <div class="question">
+    <div class="question-q">还有一个要你定：卡片存在哪？</div>
+    <div class="question-rec"><b>推荐：存数据库</b>（新表 <code>desk_roadmap</code>）。你跟我说想法，我直接写进去；页面上你也能拖卡片换列、点“开始 Pre-beta”。<br>另一个选择是存在代码里的一个文件，我改完要 commit + 部署才能看到，页面只能看不能拖。</div>
+  </div>
+</div>
+
+<footer>DeskHQ · docs/deskhq/roadmap-options.html</footer>
+</div>
+<script>
+  document.querySelectorAll('#optA .shead').forEach(h => h.onclick = () => h.parentElement.classList.toggle('open'));
+  document.querySelectorAll('#optB .step').forEach(s => s.onclick = () => {
+    document.querySelectorAll('#optB .step').forEach(x => x.classList.toggle('sel', x === s));
+    document.querySelectorAll('#optB .panel').forEach(p => p.classList.toggle('on', p.id === s.dataset.p));
+  });
+</script>
+</body>
+</html>

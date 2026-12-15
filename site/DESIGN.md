@@ -100,3 +100,19 @@ Set on `<html>` by two attributes: `data-theme` (`light` | `dark`) and `data-acc
 - Bottom bar, right side: **Appearance** = Auto / Light / Dark (Substack's settings choice), with two colour dots right beside it for the **accent** (Orange default, Green).
 - Defaults: Auto + Orange. Saved in `localStorage` (`ft-theme`, `ft-accent`). A tiny inline script sets the attributes before first paint so there is no flash.
 - URL override for sharing a comparison: `?theme=dark&accent=orange` (also saved).
+
+## 7. Trading Desk (`/desk`)
+
+Added Dec 15, 2026, when DeskHQ moved in (docs/desk/ARCHITECTURE.md §0). The desk is an app, not a reading page, so it keeps its own layouts (floor, side panel, sheets, phone tab bar) but takes all colour and type from this guide.
+
+| Rule | What it means on the desk |
+|---|---|
+| Tokens only | `app/desk/desk.css` maps its `--dq-*` names to this site's tokens (`--dq-primary` = `--accent`, `--dq-ink` = `--heading`, `--dq-sunk` = `--surface-2`, social = `--info-*`, status = `--ok-*` / `--bad-*` / `--warn-*`). So the Appearance and accent switches apply to the desk too. `--ok-bg` / `--ok-ink` were added to `globals.css` for ✓ marks |
+| Shell | The site top bar on every desk page, with a **Trading Desk** pill (in `NAV`). Plain desk pages (landing, sign in, Me, phone pages) end with the site footer. The office floor fills the window below the 62px top bar, with no footer |
+| Type | Page and sheet titles in Spectral (32/600, sheets 24/600); section h2 Spectral 24/500; numbers in the sans at 700, tabular; eyebrows as on the site |
+| Buttons | `.dq-btn` = the site's `.btn` (8px radius, `--surface-2`); primary = accent fill. Segmented controls look like the Appearance switch (`.seg`). Page pills look like topic pills |
+| Icons | Line icons in the tab bars (`desk/components/Nav.tsx`). No emoji in buttons, tabs or headings. Emoji stay only inside the rooms' own world: 🐱 Tangerine, ☕ tea room, 📋 meeting room, 🎧 Wired in |
+| Status | Word + symbol + colour, never colour alone: PLANNED stamp, ✓ Kept / ✗ Broke, ✓ / ✗ days |
+| 3D floor | The scene (carpet, oak, glass, dark name tags, the ＋ tags on free desks) keeps its daytime look in both themes; it is a view into a room, not page chrome |
+| Landing | Home style: `.hero-card` banner, live floor in a browser frame, topic-pill room tabs, grey rounded cards, a second accent banner for streaks |
+| Phone | Desk pages can't be pinch-zoomed (only under `/desk`), inputs are 16px, the bottom tab bar holds the accent + (Log trade) |

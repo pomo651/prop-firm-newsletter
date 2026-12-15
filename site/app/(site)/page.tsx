@@ -31,6 +31,15 @@ export default async function Home() {
         </div>
       </section>
 
+      <Link href="/desk" className="desk-promo">
+        <span>
+          <span className="eyebrow">New · Trading Desk</span>
+          <b>Trade next to other traders. Keep your own rules.</b>
+          <span className="desk-promo-sub">A free online office: sit at a desk, log every trade, check your rules, build a streak.</span>
+        </span>
+        <span className="btn primary">Go to the desk</span>
+      </Link>
+
       <div className="week-head">
         <h2>This week&apos;s Top 10s</h2>
         <span>

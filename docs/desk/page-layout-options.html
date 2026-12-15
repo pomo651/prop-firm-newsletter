@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DeskHQ 子页面布局 · 3 个方案</title>
+  <style>
+    :root {
+      --bg: #fafaf8;
+      --surface: #ffffff;
+      --text: #1a1a1a;
+      --muted: #6b7280;
+      --accent: #2563eb;
+      --border: #e5e7eb;
+      --done: #059669;
+      --progress: #d97706;
+      --blocked: #dc2626;
+      --killed: #6b7280;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 40px 20px;
+    }
+    .container { max-width: 1100px; margin: 0 auto; }
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 32px;
+      margin-bottom: 24px;
+    }
+    h1 { font-size: 32px; margin-bottom: 4px; letter-spacing: -0.02em; }
+    h2 { font-size: 22px; margin: 28px 0 14px; letter-spacing: -0.01em; }
+    h3 { font-size: 16px; margin: 16px 0 8px; }
+    h4 { font-size: 14px; margin: 12px 0 6px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .meta { color: var(--muted); font-size: 14px; margin-top: 8px; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 16px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+    .badge-draft { background: #fef3c7; color: #92400e; }
+    .badge-done { background: #d1fae5; color: #065f46; }
+    .badge-progress { background: #fed7aa; color: #9a3412; }
+    .badge-blocked { background: #fee2e2; color: #991b1b; }
+    .badge-killed { background: #e5e7eb; color: #4b5563; }
+    .badge-unknown { background: #ddd6fe; color: #5b21b6; }
+    .badge-blue { background: #dbeafe; color: #1e40af; }
+    .north-star {
+      background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+      border: 1px solid #bae6fd;
+      padding: 20px;
+      border-radius: 10px;
+      margin: 16px 0;
+      font-size: 16px;
+      line-height: 1.7;
+    }
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      margin: 12px 0;
+    }
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { background: #f9fafb; font-weight: 600; font-size: 13px; }
+    .phase {
+      border-left: 4px solid var(--accent);
+      padding: 4px 0 4px 20px;
+      margin: 24px 0;
+    }
+    .phase-header { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; flex-wrap: wrap; }
+    .phase-title { font-size: 18px; font-weight: 600; }
+    .phase-meta { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+    .scope-list {
+      list-style: none;
+      padding: 0;
+      margin: 8px 0;
+    }
+    .scope-list li {
+      padding: 5px 0 5px 26px;
+      position: relative;
+      font-size: 14px;
+    }
+    .scope-list li::before {
+      position: absolute;
+      left: 0;
+      top: 5px;
+      font-weight: 700;
+    }
+    .scope-in li::before { content: "✓"; color: var(--done); }
+    .scope-out li::before { content: "✗"; color: var(--killed); }
+    .question {
+      background: #fffbeb;
+      border-left: 4px solid #f59e0b;
+      padding: 14px 18px;
+      margin: 12px 0;
+      border-radius: 0 8px 8px 0;
+    }
+    .question-q { font-weight: 600; margin-bottom: 6px; font-size: 15px; }
+    .question-rec { color: #4b5563; font-size: 13px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    code {
+      background: #f3f4f6;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 13px;
+    }
+    .warn-box {
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: #fee2e2;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #991b1b;
+    }
+    .info-box {
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: #eff6ff;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #1e40af;
+      border-left: 4px solid #2563eb;
+    }
+    .ascii-box {
+      background: #f3f4f6;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 20px;
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 13px;
+      line-height: 1.7;
+      overflow-x: auto;
+      white-space: pre;
+      margin: 12px 0;
+    }
+    .verdict-box {
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin: 12px 0;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+    footer {
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+      padding: 24px 0;
+    }
+    @media (max-width: 720px) {
+      body { padding: 16px 8px; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    /* ---- Mockup only: a scaled copy of the DeskHQ floor, tokens from app/(deskhq)/desk.css ---- */
+    .mock {
+      --dq-sunk: #f4f6f8; --dq-text: #1d2433; --dq-muted: #6b7280; --dq-line: #e6e8ec; --dq-ink: #1d2433;
+      --dq-primary: #0b7a5e; --dq-primary-soft: #e6f3ee; --dq-shadow: 0 10px 30px rgb(0 0 0 / 0.16);
+      position: relative; height: 540px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border);
+      margin: 14px 0; font-size: 12px; line-height: 1.45; color: var(--dq-text);
+      background:
+        repeating-linear-gradient(45deg, rgb(0 0 0 / 0.025) 0 18px, transparent 18px 36px),
+        repeating-linear-gradient(-45deg, rgb(0 0 0 / 0.025) 0 18px, transparent 18px 36px),
+        #e9e4da;
+    }
+    .floor-art { position: absolute; inset: 0; }
+    .desk { position: absolute; width: 54px; height: 30px; background: #c9a47a; border-radius: 6px; box-shadow: 0 6px 0 #a8845c; transform: skewX(-12deg); }
+    .person { position: absolute; width: 16px; height: 16px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 2px 4px rgb(0 0 0 / 0.25); }
+    .room { position: absolute; border: 2px dashed rgb(0 0 0 / 0.15); border-radius: 10px; color: rgb(0 0 0 / 0.35); font-weight: 700; padding: 6px 10px; font-size: 11px; }
+    .dim::after { content: ""; position: absolute; inset: 0; background: rgb(29 36 51 / 0.28); backdrop-filter: blur(2px); z-index: 1; }
+
+    .side { position: absolute; top: 10px; left: 10px; bottom: 10px; width: 270px; z-index: 5; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--dq-line); border-radius: 14px; box-shadow: var(--dq-shadow); overflow: hidden; transition: width .2s; }
+    .side.wide { width: 560px; }
+    .banner { margin: 8px 8px 2px; display: flex; justify-content: space-between; align-items: center; background: var(--dq-primary); color: #fff; border-radius: 9px; padding: 5px 6px 5px 10px; font-size: 11px; }
+    .banner .pill { background: rgb(255 255 255 / 0.2); border-radius: 999px; padding: 1px 8px; font-weight: 700; }
+    .side-body { flex: 1; min-height: 0; overflow: hidden; padding: 6px 12px 10px; display: flex; flex-direction: column; gap: 8px; }
+    .brand { font-size: 16px; font-weight: 900; letter-spacing: -0.03em; }
+    .brand b { color: var(--dq-primary); }
+    .seg { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--dq-sunk); }
+    .seg span { flex: 1; text-align: center; padding: 3px 8px; border-radius: 999px; color: var(--dq-muted); font-weight: 600; }
+    .seg span.on { background: var(--dq-ink); color: #fff; }
+    .card { background: #fff; border: 1px solid var(--dq-line); border-radius: 11px; padding: 10px; }
+    .card.go { background: var(--dq-primary-soft); border-color: transparent; }
+    .eyebrow { font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--dq-muted); font-weight: 700; }
+    .big { font-size: 15px; font-weight: 800; }
+    .mut { color: var(--dq-muted); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--dq-line); background: #fff; border-radius: 999px; padding: 3px 10px; font-weight: 600; font-size: 11px; }
+    .btn.pri { background: var(--dq-primary); border-color: var(--dq-primary); color: #fff; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .between { justify-content: space-between; }
+    .tabs { display: flex; align-items: flex-end; border-top: 1px solid var(--dq-line); padding: 3px 3px 5px; }
+    .tabs span { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 9.5px; font-weight: 600; color: var(--dq-muted); padding: 4px 0; }
+    .tabs .ico { font-size: 15px; line-height: 1; }
+    .tabs .cur { color: var(--dq-text); font-weight: 800; position: relative; }
+    .tabs .cur::after { content: ""; position: absolute; bottom: -3px; width: 18px; height: 3px; border-radius: 2px; background: var(--dq-primary); }
+    .tabs .plus i { display: grid; place-items: center; width: 34px; height: 28px; border-radius: 11px; background: var(--dq-primary); color: #fff; font-size: 18px; font-style: normal; font-weight: 700; }
+    .tr { position: absolute; top: 10px; right: 10px; z-index: 5; display: flex; gap: 6px; }
+    .tr span { background: #fff; border-radius: 999px; padding: 4px 10px; box-shadow: var(--dq-shadow); font-weight: 600; }
+
+    .modal { position: absolute; z-index: 6; background: #fff; border-radius: 16px; box-shadow: 0 20px 60px rgb(0 0 0 / 0.3); padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+    .x { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--dq-sunk); font-weight: 700; color: var(--dq-muted); }
+    .h { font-size: 18px; font-weight: 800; }
+    .streak { background: var(--dq-primary-soft); border-radius: 11px; padding: 10px 12px; display: flex; gap: 28px; }
+    .streak b { display: block; font-size: 22px; font-weight: 900; line-height: 1.1; }
+    .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .cal i { border: 1px solid var(--dq-line); border-radius: 7px; height: 30px; font-style: normal; font-size: 10px; padding: 2px 4px; color: var(--dq-muted); }
+    .cal i.t { border: 2px solid var(--dq-primary); color: var(--dq-text); font-weight: 700; }
+    .cal i.d::after { content: " ●"; color: var(--dq-primary); }
+    .callout { position: absolute; z-index: 8; background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; border-radius: 8px; padding: 4px 8px; font-size: 11px; font-weight: 600; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+    .floor-left { position: absolute; right: 0; top: 0; bottom: 0; width: calc(100% - 580px); }
+  </style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <h1>DeskHQ 子页面布局 · 3 个方案</h1>
+  <div class="meta">2026-11-11 · 问题：Journal / Rules / Streaks 现在是白底居中长页，和 Office（地板 + 左侧面板）差太多</div>
+  <div class="meta"><span class="badge badge-draft">待选</span> 下面每个方案都用 Journal 页演示，Rules / Streaks 同理</div>
+</header>
+
+<div class="section">
+  <h2 style="margin-top:0">共同点（三个方案都一样）</h2>
+  <ul class="scope-list scope-in">
+    <li>左侧面板（DeskHQ 横幅、Today / #floor、底部 Office · Journal · ＋ · Rules · Streaks 栏）在每一页都在，位置不动</li>
+    <li>地板一直挂着、不重新加载：换页时茶水间通话不会断，人物位置不跳（现在点去 Journal 会把地板整个卸掉，通话也断）</li>
+    <li>网址照旧：<code>/journal</code>、<code>/rules</code>、<code>/leaderboard</code> 可以直接打开、刷新、分享</li>
+    <li>手机不变（手机本来就没有地板，还是底部 tab 栏 + 整页）</li>
+  </ul>
+  <div class="info-box">实现上：把 Office 的地板和面板提到一个共用的 layout（<code>app/(deskhq)/(floor)/layout.tsx</code>），四个页面都放进去，各页只负责“面板/弹窗里显示什么”。</div>
+</div>
+
+<!-- ============ A ============ -->
+<div class="section">
+  <div class="phase-header"><span class="phase-title">方案 A · 地板上的大弹窗</span><span class="badge badge-done">推荐</span></div>
+  <div class="phase-meta">左侧面板不动，Journal 作为大卡片浮在地板上，地板变暗。点 × / Esc / 底栏的 Office 回到地板。</div>
+
+  <div class="mock dim">
+    <div class="floor-art">
+      <div class="desk" style="left:340px;top:90px"></div><div class="desk" style="left:420px;top:90px"></div><div class="desk" style="left:500px;top:90px"></div>
+      <div class="desk" style="left:340px;top:170px"></div><div class="desk" style="left:420px;top:170px"></div><div class="desk" style="left:500px;top:170px"></div>
+      <div class="room" style="left:700px;top:60px;width:220px;height:140px">☕ Tea room</div>
+      <div class="room" style="left:620px;top:330px;width:300px;height:160px">📋 Meeting room</div>
+      <div class="person" style="left:430px;top:80px;background:#d97706"></div><div class="person" style="left:520px;top:160px;background:#6a4fd1"></div>
+    </div>
+    <aside class="side">
+      <div class="banner"><span>🏢 <b>DeskHQ</b> · trading floor</span><span class="pill">3 at work</span></div>
+      <div class="side-body">
+        <div class="brand">Desk<b>HQ</b></div>
+        <div class="seg"><span class="on">📋 Today</span><span>💬 #floor</span></div>
+        <div class="row between"><b style="font-size:16px">Today</b><span class="mut">Wednesday, Nov 11</span></div>
+        <div class="card go"><div class="eyebrow">At work</div><div class="big">🪑 Desk 04</div><div class="mut">2/3 planned so far</div></div>
+        <div class="card"><div class="eyebrow">Working now</div><div class="mut">Mia · Desk 02 &nbsp;·&nbsp; Leo · Desk 07</div></div>
+      </div>
+      <div class="tabs"><span><span class="ico">🏢</span>Office</span><span class="cur"><span class="ico">📓</span>Journal</span><span class="plus"><i>+</i>Log trade</span><span><span class="ico">📏</span>Rules</span><span><span class="ico">🏆</span>Streaks</span></div>
+    </aside>
+    <div class="tr" style="z-index:5"><span>💬 Feedback</span><span>🟤 Jason Gao</span></div>
+    <div class="modal" style="left:300px;right:40px;top:40px;bottom:30px">
+      <div class="row between"><span class="h">📓 Journal</span><span class="row"><span class="seg" style="width:120px"><span class="on">Day</span><span>Month</span></span><span class="x">×</span></span></div>
+      <div class="streak"><div><span class="eyebrow">🔥 Current streak</span><b>4</b></div><div><span class="eyebrow">Best streak</span><b>9</b></div></div>
+      <div class="row between"><span class="btn">‹</span><b>Today · 2/3 planned</b><span class="btn">›</span></div>
+      <div class="card"><div class="mut">Counts · kept the rules</div><div class="row" style="gap:24px;margin-top:4px"><div><div class="eyebrow">Trades</div><b>3</b></div><div><div class="eyebrow">Win / Loss</div><b>2 / 1</b></div><div><div class="eyebrow">Total R</div><b>+1.5R</b></div></div></div>
+      <div class="card"><div class="row between"><span>09:42 · NQ · <b>Planned</b></span><span>Win · +1R</span></div><div class="row between" style="margin-top:6px"><span>10:15 · NQ · <b>Planned</b></span><span>Win · +1.5R</span></div><div class="row between" style="margin-top:6px"><span>11:03 · GC · Unplanned</span><span>Loss · −1R</span></div></div>
+    </div>
+    <div class="callout" style="left:300px;bottom:6px">地板变暗 + 模糊，点外面也能关</div>
+  </div>
+
+  <div class="grid-2">
+    <ul class="scope-list scope-in"><li>弹窗宽（≈ 屏幕减面板），Month 日历、Streaks 排行榜表格都放得下</li><li>“我还在办公室里，只是翻开了日志本”的感觉最强</li><li>改动最小：现有页面内容几乎原样搬进弹窗</li></ul>
+    <ul class="scope-list scope-out"><li>打开时看不清地板上谁在走（暗了）</li><li>多一个“关闭”动作</li></ul>
+  </div>
+</div>
+
+<!-- ============ B ============ -->
+<div class="section">
+  <div class="phase-header"><span class="phase-title">方案 B · 内容放进左侧面板</span><span class="badge badge-blue">最轻</span></div>
+  <div class="phase-meta">面板本身换内容（和现在 Today / #floor 切换一样），地板完全不挡，可以边走边看日志。</div>
+
+  <div class="mock">
+    <div class="floor-art">
+      <div class="desk" style="left:380px;top:110px"></div><div class="desk" style="left:460px;top:110px"></div><div class="desk" style="left:540px;top:110px"></div>
+      <div class="desk" style="left:380px;top:200px"></div><div class="desk" style="left:460px;top:200px"></div><div class="desk" style="left:540px;top:200px"></div>
+      <div class="room" style="left:720px;top:60px;width:220px;height:140px">☕ Tea room</div>
+      <div class="room" style="left:640px;top:330px;width:300px;height:160px">📋 Meeting room</div>
+      <div class="person" style="left:470px;top:100px;background:#d97706"></div><div class="person" style="left:560px;top:190px;background:#6a4fd1"></div><div class="person" style="left:470px;top:190px;background:#0b7a5e"></div>
+    </div>
+    <aside class="side">
+      <div class="banner"><span>🏢 <b>DeskHQ</b> · trading floor</span><span class="pill">3 at work</span></div>
+      <div class="side-body">
+        <div class="row between"><div class="brand">Desk<b>HQ</b></div><span class="seg" style="width:100px"><span class="on">Day</span><span>Month</span></span></div>
+        <b style="font-size:16px">📓 Journal</b>
+        <div class="streak" style="gap:22px"><div><span class="eyebrow">🔥 Current</span><b>4</b></div><div><span class="eyebrow">Best</span><b>9</b></div></div>
+        <div class="row between"><span class="btn">‹</span><b>Today · 2/3 planned</b><span class="btn">›</span></div>
+        <div class="card"><div class="row" style="gap:16px"><div><div class="eyebrow">Trades</div><b>3</b></div><div><div class="eyebrow">W / L</div><b>2 / 1</b></div><div><div class="eyebrow">Total R</div><b>+1.5R</b></div></div></div>
+        <div class="card"><div class="row between"><span>09:42 NQ <b>Planned</b></span><span>+1R</span></div><div class="row between" style="margin-top:5px"><span>10:15 NQ <b>Planned</b></span><span>+1.5R</span></div><div class="row between" style="margin-top:5px"><span>11:03 GC Unplanned</span><span>−1R</span></div></div>
+      </div>
+      <div class="tabs"><span><span class="ico">🏢</span>Office</span><span class="cur"><span class="ico">📓</span>Journal</span><span class="plus"><i>+</i>Log trade</span><span><span class="ico">📏</span>Rules</span><span><span class="ico">🏆</span>Streaks</span></div>
+    </aside>
+    <div class="tr"><span>💬 Feedback</span><span>🟤 Jason Gao</span></div>
+    <div class="callout" style="left:300px;top:380px">地板照常，能继续走、能看到谁来了</div>
+  </div>
+
+  <div class="grid-2">
+    <ul class="scope-list scope-in"><li>最统一：所有东西都在同一个面板里，像游戏的侧边菜单</li><li>地板一直可见、可操作</li></ul>
+    <ul class="scope-list scope-out"><li>面板只有 400px：Month 日历格子很挤，Streaks 排行榜列要砍</li><li>Rules 编辑表单要重新排成窄版</li><li>看不到 Today 卡片（我在哪张桌、Stop work），要切回 Office</li></ul>
+  </div>
+</div>
+
+<!-- ============ C ============ -->
+<div class="section">
+  <div class="phase-header"><span class="phase-title">方案 C · 面板展开成抽屉</span><span class="badge badge-progress">折中</span></div>
+  <div class="phase-meta">点 Journal 时左侧面板向右展开（400px → 约 760px），左栏还是 Today，右边多出一栏放 Journal；地板右半边仍可见。</div>
+
+  <div class="mock">
+    <div class="floor-art floor-left">
+      <div class="desk" style="left:60px;top:110px"></div><div class="desk" style="left:140px;top:110px"></div>
+      <div class="desk" style="left:60px;top:200px"></div><div class="desk" style="left:140px;top:200px"></div>
+      <div class="room" style="left:240px;top:60px;width:180px;height:140px">☕ Tea room</div>
+      <div class="room" style="left:120px;top:330px;width:280px;height:160px">📋 Meeting room</div>
+      <div class="person" style="left:150px;top:100px;background:#d97706"></div><div class="person" style="left:300px;top:120px;background:#6a4fd1"></div>
+    </div>
+    <aside class="side wide" style="flex-direction:row">
+      <div style="width:270px;display:flex;flex-direction:column;border-right:1px solid var(--dq-line)">
+        <div class="banner"><span>🏢 <b>DeskHQ</b></span><span class="pill">3 at work</span></div>
+        <div class="side-body">
+          <div class="brand">Desk<b>HQ</b></div>
+          <div class="seg"><span class="on">📋 Today</span><span>💬 #floor</span></div>
+          <div class="card go"><div class="eyebrow">At work</div><div class="big">🪑 Desk 04</div><div class="mut">2/3 planned so far</div></div>
+          <div class="card"><div class="eyebrow">Working now</div><div class="mut">Mia · Desk 02<br>Leo · Desk 07</div></div>
+        </div>
+        <div class="tabs"><span><span class="ico">🏢</span>Office</span><span class="cur"><span class="ico">📓</span>Journal</span><span class="plus"><i>+</i>Log</span><span><span class="ico">📏</span>Rules</span><span><span class="ico">🏆</span>Streaks</span></div>
+      </div>
+      <div style="flex:1;padding:12px 14px;display:flex;flex-direction:column;gap:8px;background:#fcfcfd">
+        <div class="row between"><span class="h">📓 Journal</span><span class="row"><span class="seg" style="width:100px"><span class="on">Day</span><span>Month</span></span><span class="x">‹</span></span></div>
+        <div class="streak"><div><span class="eyebrow">🔥 Current streak</span><b>4</b></div><div><span class="eyebrow">Best streak</span><b>9</b></div></div>
+        <div class="row between"><span class="btn">‹</span><b>Today · 2/3 planned</b><span class="btn">›</span></div>
+        <div class="card"><div class="row" style="gap:20px"><div><div class="eyebrow">Trades</div><b>3</b></div><div><div class="eyebrow">Win / Loss</div><b>2 / 1</b></div><div><div class="eyebrow">Total R</div><b>+1.5R</b></div></div></div>
+        <div class="card"><div class="row between"><span>09:42 · NQ · <b>Planned</b></span><span>Win · +1R</span></div><div class="row between" style="margin-top:6px"><span>10:15 · NQ · <b>Planned</b></span><span>Win · +1.5R</span></div><div class="row between" style="margin-top:6px"><span>11:03 · GC · Unplanned</span><span>Loss · −1R</span></div></div>
+      </div>
+    </aside>
+    <div class="tr"><span>💬 Feedback</span><span>🟤 Jason Gao</span></div>
+    <div class="callout" style="left:590px;bottom:14px">‹ 收回 = 回到 Office</div>
+  </div>
+
+  <div class="grid-2">
+    <ul class="scope-list scope-in"><li>Today 卡片（桌号、Stop work）和 Journal 同时看得到</li><li>地板还露一半，不暗</li></ul>
+    <ul class="scope-list scope-out"><li>360px 宽的内容栏：Month 日历勉强，排行榜偏挤</li><li>小屏电脑（1280 宽）地板只剩一条</li><li>做起来比 A 多：面板要做展开动画和两栏布局</li></ul>
+  </div>
+</div>
+
+<div class="section">
+  <h2 style="margin-top:0">对比</h2>
+  <table>
+    <tr><th></th><th>A · 大弹窗</th><th>B · 放进面板</th><th>C · 展开抽屉</th></tr>
+    <tr><td>和 Office 一致</td><td>✓ 面板 + 地板都在</td><td>✓✓ 完全同一个面板</td><td>✓ 面板 + 半个地板</td></tr>
+    <tr><td>内容空间</td><td>✓✓ 最宽</td><td>✗ 400px</td><td>~ 约 360px</td></tr>
+    <tr><td>Month 日历 / 排行榜</td><td>原样放得下</td><td>要重排成窄版</td><td>勉强</td></tr>
+    <tr><td>看得到地板</td><td>暗着</td><td>✓ 完整可用</td><td>右半边</td></tr>
+    <tr><td>工作量</td><td>小</td><td>中（窄版重排）</td><td>中（两栏 + 动画）</td></tr>
+  </table>
+  <div class="verdict-box"><b>推荐 A。</b>你说的“在 office 上搞个 modal”就是它；面板不动、地板不卸载，三个页面的内容基本原样放进弹窗，Month 日历和排行榜不用为窄栏重做。</div>
+  <div class="question">
+    <div class="question-q">选哪个？</div>
+    <div class="question-rec">也可以混：Journal / Streaks 用 A（要宽），Rules 用 B（列表本来就窄）。</div>
+  </div>
+</div>
+
+<footer>DeskHQ · docs/deskhq/page-layout-options.html</footer>
+</div>
+</body>
+</html>
