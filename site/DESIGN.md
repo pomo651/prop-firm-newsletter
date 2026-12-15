@@ -8,7 +8,7 @@ Reference: Substack's reader pages, mainly [substack.com/explore](https://substa
 
 | Rule | What it means here |
 |---|---|
-| Reading first | Serif headlines, generous line height, one content column of about 640px |
+| Reading first | Serif headlines and serif article body (20px / 32px), one content column of about 680px |
 | One accent | The accent colour marks the primary action, links that matter and "live" signals. Nothing else is coloured, except status tags |
 | Quiet chrome | Hairline dividers (1px `--line`), no shadows except the small card lift |
 | Same page in both themes | Every colour is a token. Components never hard-code hex values |
@@ -32,17 +32,27 @@ Reference: Substack's reader pages, mainly [substack.com/explore](https://substa
 
 ## 3. Type
 
-| Role | Font | Size / weight |
-|---|---|---|
-| Display (hero h1) | Spectral (serif) | clamp(36px, 5vw, 56px) / 500, line-height 1.12 |
-| Page h1 | Spectral | 34px / 500 |
-| Section h2 | Spectral | 24px / 500 |
-| Card title / post title | System sans (SF Pro) | 17px / 600 |
-| Body | System sans | 16px / 400, line-height 1.6 |
-| Meta, captions | System sans | 13px / 400, `--muted` |
-| Eyebrow | System sans | 12px / 600, uppercase, 0.14em tracking, `--accent-ink` |
+Sizes are measured from Substack's live pages (explore, jobs, a post on on.substack.com) on Dec 14, 2026. The one deliberate difference: Substack's serif is Cahuenga, its own licensed font, so we use Spectral (free) in the same places.
 
-Spectral is loaded with `next/font/google` (self-hosted at build, no runtime request to Google).
+| Role | Font | Size / weight / line height | Substack source |
+|---|---|---|---|
+| Hero h1 | Spectral | clamp(34px, 4.4vw, 55px) / 400 / 1.24 | jobs hero (Cahuenga 55/400) |
+| Article h1 (edition, source, inner pages) | Spectral | 32px / 600 / 36px | post title |
+| Subtitle / lede | Spectral | 18px / 400 / 24px, `--muted` | post subtitle |
+| Article body (edition stories, source pages) | Spectral | 20px / 400 / 32px (18/29 on phones) | post body |
+| Article h2 | Spectral | 27.5px / 600 / 32px | post h3 |
+| Section h2 | Spectral | 24px / 500 / 30px | explore h4 (Cahuenga 24/500) |
+| Card title, story headline | SF Pro Display (`--display`) | 20px / 700 / 24px | explore / jobs cards |
+| Feed post title | System sans | 17px / 600 / 24px | explore feed |
+| UI body copy | System sans | 15px / 400 / 1.4 | feed preview text |
+| Hero paragraph, page intro | System sans | 17px / 400 / 23px | jobs copy |
+| Nav | System sans | 15px / 500 / 20px (active 600) | sidebar |
+| Button | System sans | 15px / 600 / 20px | "Start publishing" |
+| Chip, tab, meta (name · time), card text | System sans | 13px / 600 or 400 / 20px | explore chips, bylines |
+| Small byline, date | System sans | 11px / 500 / 20px | SF Compact 11/500 |
+| Eyebrow | System sans | 12px / 600, uppercase, 0.14em tracking, `--accent-ink` | (ours) |
+
+Rule of thumb: small UI text uses a fixed 20px line height, as Substack does; only long reading text uses a ratio. Spectral is loaded with `next/font/google` (self-hosted at build, no runtime request to Google).
 
 ## 4. Colour tokens
 
