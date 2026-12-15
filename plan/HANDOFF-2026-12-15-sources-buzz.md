@@ -59,7 +59,7 @@ New rows have `added_by: "local FT-team"` and `firm` filled in. fundedtruth.com 
 |---|---|
 | The 20 `top_firms` in the config: all their T1 + T2 sources | Every run |
 | Every other firm's T2 accounts (X, Telegram) | Every run |
-| Every other firm's T1 site + help center | A third of the firms per run, rotating, so each is checked once a day |
+| Every other firm's T1 site + help center | A third of the firms per run, rotating, so each is checked about every three days (runs are once a day) |
 | T3 press, T4 review sites, T5 community, T6 creators | Every run, highest `weight` first, as before |
 
 ## 4. Item example

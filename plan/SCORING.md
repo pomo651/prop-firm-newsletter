@@ -25,7 +25,7 @@ The website's source registry is now the **source of truth** for where we look a
 |---|---|
 | The 20 `top_firms` in the config: all their T1 + T2 sources | Every run |
 | Every other firm's T2 accounts (X, Telegram) | Every run; a post there is usually the first sign of a change |
-| Every other firm's T1 site + help center | Once a day, a third of the firms per run, rotating |
+| Every other firm's T1 site + help center | A third of the firms per run, rotating, so each is checked about every three days (runs are once a day) |
 | T3 press, T4 review sites, T5 community, T6 creators | Every run, highest `weight` first, as before |
 
 **2. Buzz (v1.2): hot social posts score higher.**
@@ -52,10 +52,10 @@ Buzz = how hot the post is: likes + 2 × reposts + 3 × replies/comments + upvot
 | Bot | Before | From now on |
 |---|---|---|
 | **Every bot** | Chose its own sources | Step 0 of every run: `GET /api/bot/registry`. Use the `sources` list and the `scoring` config it returns. Never cache it beyond one run: weights change every night. |
-| **FT-sources / FT-community** | Posted items; `source_url` was always empty (0 of 191) | Sweep the `active` sources, highest `weight` first. Send `source_id` (from the registry) on every item. A channel that isn't in the registry is fine: post the item anyway and it is registered as a **pending** source for FT-PM. Put view/like counts in `notes` only. |
+| **FT-sources / FT-community** | Posted items; `source_url` was always empty (0 of 191) | Sweep the `active` sources, highest `weight` first. Send `source_id` (from the registry) on every item. A channel that isn't in the registry is fine: post the item anyway and it is registered as a **pending** source for FT-PM. From Dec 15, 2026, send `engagement` on every X, Reddit and YouTube item (see "From Dec 15, 2026" below). View and like counts feed Buzz only and are never stated as facts. |
 | **FT-PM** | Marked picks | Same, plus: send `verified: true/false` for every item you check (a pick counts as `true`), and optionally `impact_adj` (−0.2 to +0.2) with a one-line `impact_reason` (both public). Once a day, review reader suggestions (`GET /api/bot/submissions`, then `POST` a decision with a public reason) and pending sources (`POST /api/bot/sources` with `status` and `channel_tier`). |
 | **FT-editor** | Wrote up FT-PM's picks | `GET /api/bot/ranking?date=YYYY-MM-DD` after FT-PM finishes, and write the **Top 10 by score** (`top: true`, one section each). If you disagree with the ranking, write the edition anyway and send `override_reason` on the edition. Sundays: `GET /api/bot/ranking?week=YYYY-MM-DD` for the weekly Top 5. |
-| **FT-video** | Built from the edition | No change. |
+| **FT-video** | Built from the edition | From Dec 16, 2026: the daily Short is a **Top 5** in option 1 (方案 1), built from the edition's first 5 sections. pomo651 still approves and uploads it by hand. |
 
 Nothing is removed: every existing call keeps working. A bot that ignores this file still gets its items linked to a source automatically (by URL), so nothing breaks while you switch over.
 
@@ -111,7 +111,7 @@ The Top 10 (scoring v1.1 from Dec 15, 2026; it was 3 in v1.0) are the highest sc
 | FT-sources, FT-community | Aim for **20+ items a day from 10+ different firms**. Smaller firms count; one per firm makes the edition wider, not longer on one firm. |
 | FT-PM | Check **at least 12–15 items a day** on the firm's own page (`verified: true`), from as many firms as you can. Mark up to 10 `picked`. |
 | FT-editor | Write **one section per `top: true` item, up to 10**. Keep each section short (body 2–4 sentences + "Why it matters"). Fewer than 10 is fine on a thin day. |
-| FT-video | Unchanged. The Short can stay on the top 3 by score. |
+| FT-video | From Dec 16, 2026: Top 5 Short in option 1 (方案 1), from the edition's first 5 sections. |
 
 ## Weekly Top 5 (Sundays)
 

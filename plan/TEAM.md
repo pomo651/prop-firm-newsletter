@@ -66,7 +66,7 @@ The newsletter and the Short are daily, **7 days a week, including weekends and 
 All times ET, with Edmonton time one hour earlier in brackets:
 
 - **5:15 AM (4:15)**: FT-sources and FT-community sweep and post items as `new`.
-- **6:05 AM (5:05), done by 6:45 (5:45)**: FT-PM fact-checks and marks about 3 items `picked`.
+- **6:05 AM (5:05), done by 6:45 (5:45)**: FT-PM fact-checks and marks up to 10 items `picked` (from Dec 15, 2026).
 - **6:50 AM (5:50)**: FT-editor posts the edition draft, due by 7:15 (6:15).
 - **7:45 AM (6:45)**: the local side's auto-review publishes or holds.
 - **8:00 AM (7:00)**: FT-video builds the Short. pomo651 approves and uploads it by hand for now.
