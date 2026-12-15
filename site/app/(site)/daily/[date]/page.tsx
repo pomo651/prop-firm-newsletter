@@ -6,6 +6,7 @@ import { OwnerPanel } from "@/components/OwnerPanel";
 import { WhyRank } from "@/components/WhyRank";
 import { Logo } from "@/components/Logo";
 import { OpenFromHash } from "@/components/OpenFromHash";
+import { SourceChip } from "@/components/SourceChip";
 import { CATEGORY_LABEL, type RankedItem, type Section } from "@/lib/types";
 
 // "x.com/Tradeify/status/1" → "@Tradeify", "https://help.topstep.com/en/x" → "help.topstep.com"
@@ -20,7 +21,7 @@ function label(u: string) {
   }
 }
 
-// What the source link points at, for the source card: "Post on X", "Thread on Reddit", "Page on tradeify.co".
+// What the source link points at, for the source icon's tooltip: "Post on X", "Thread on Reddit", "Page on tradeify.co".
 function kind(u: string) {
   try {
     const h = new URL(u).hostname.replace(/^www\./, "");
@@ -85,11 +86,21 @@ export default async function EditionPage({ params, searchParams }: Props) {
           <section className="pick" id={`s-${i + 1}`} key={i}>
             <div className="pick-n">{k + 1}</div>
             <div className="pick-main">
+              {r && e.ranking && <input type="checkbox" className="why-tg" id={`why-${i + 1}`} aria-controls={`whyp-${i + 1}`} />}
               <div className="pick-meta">
                 <Logo name={r?.firm ?? s.headline} firm={r?.firm} url={src} className="sm" />
                 <b>{r?.firm ?? (src ? label(src) : "")}</b>
                 {r?.category && <span className="tag">{CATEGORY_LABEL[r.category]}</span>}
-                {r && <span>score <b>{r.score}</b></span>}
+                {r && e.ranking && (
+                  <label className="pick-score" htmlFor={`why-${i + 1}`} title="How this scored">
+                    <b>{r.score}</b> <span className="chev" aria-hidden>▾</span>
+                  </label>
+                )}
+                {!!s.sources?.length && (
+                  <span className="pick-src">
+                    {s.sources.map((u) => <SourceChip key={u} url={u} title={`${kind(u)} · ${label(u)}`} />)}
+                  </span>
+                )}
               </div>
               <h2 className="pick-title">{s.headline}</h2>
               {s.why && <p className="pick-why"><b>Why it matters</b> {s.why}</p>}
@@ -99,14 +110,7 @@ export default async function EditionPage({ params, searchParams }: Props) {
                   <p className="story-body">{s.body}</p>
                 </details>
               )}
-              {s.sources?.map((u) => (
-                <a className="src-card" key={u} href={u} target="_blank" rel="noreferrer">
-                  <Logo name={label(u)} url={u} />
-                  <span className="src-card-who"><b>{label(u)}</b>{kind(u)}</span>
-                  <span className="src-go">Read the original ↗</span>
-                </a>
-              ))}
-              {e.ranking && <WhyRank ranking={e.ranking} sources={s.sources ?? []} />}
+              {r && e.ranking && <WhyRank ranking={e.ranking} r={r} id={`whyp-${i + 1}`} />}
             </div>
           </section>
         );
