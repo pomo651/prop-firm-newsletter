@@ -41,7 +41,7 @@ FT-community┘                                                      │
 
 0. Every bot reads the source registry first (`GET /api/bot/registry`). Readers can suggest and upvote sources on the public `/sources` page; FT-PM reviews suggestions with a public reason. Rules: [`SCORING.md`](SCORING.md).
 1. **FT-sources** and **FT-community** sweep at about 5:15 AM ET every day and post every item they find to the site as status `new` (`POST /api/bot/items`). The cutoff is 6:00 AM ET and the window is the previous 24 hours. They also keep a copy in the repo when it is part of the written record.
-2. **FT-PM** fact-checks against the firm's own page and marks an item `picked` only after that check. Picks appear on the public home page immediately, so an unchecked pick must not be marked.
+2. **FT-PM** fact-checks against the firm's own page and marks an item `picked` only after that check. Picks go into the public ranking and the edition immediately, so an unchecked pick must not be marked.
 3. **FT-editor** writes the edition (markdown plus the Beehiiv/HTML package as needed), commits it under `editions/`, and posts it to the site as status `draft` (`POST /api/bot/editions`). Bots never set an edition to `published`.
 4. **pomo651** reviews the draft, approves it, and publishes it. Until that happens, the edition stays a draft and is not public and not sent.
 5. **FT-video** builds the daily Short at 8:00 AM ET from the published edition. Nothing is uploaded without pomo651's approval.
@@ -54,7 +54,7 @@ The bot API details (endpoints, fields, statuses) are in [`site/BOT_API.md`](../
 These are the rules from the live site (PR #2):
 
 1. Watchers (**FT-sources**, **FT-community**) post every collected item with status `new`.
-2. **FT-PM** marks an item `picked` only after it is fact-checked. Picks show on the public home page immediately.
+2. **FT-PM** marks an item `picked` only after it is fact-checked. Picks go into the public ranking immediately.
 3. **FT-editor** posts each edition as status `draft`. Bots never publish.
 4. Only **pomo651** approves and publishes. For the daily edition, the 7:45 AM ET auto-review does it on pomo651's behalf when every check passes.
 

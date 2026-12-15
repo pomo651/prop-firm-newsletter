@@ -17,11 +17,12 @@ export async function rpc<T>(fn: string, args?: Record<string, unknown>): Promis
 }
 
 export * from "./types";
-import type { EditionSummary, Edition, OwnerAction, Stats, DailyRanking, PublicSources, Registry, SourceDetail, Submission, WeeklyRanking } from "./types";
+import type { EditionSummary, Edition, OwnerAction, Stats, DailyRanking, PublicSources, Registry, SourceDetail, Submission, WeeklyRanking, WeekStory } from "./types";
 
 export const getStats = () => rpc<Stats>("ft_stats");
 export const getEditions = (includeDrafts: boolean) =>
   rpc<EditionSummary[]>("ft_editions", { include_drafts: includeDrafts });
+export const getWeekStories = (days = 7) => rpc<WeekStory[]>("ft_week_stories", { days });
 export const getEdition = (date: string, includeDrafts: boolean) =>
   rpc<Edition | null>("ft_edition", { d: date, include_drafts: includeDrafts });
 

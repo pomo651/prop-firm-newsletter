@@ -29,7 +29,7 @@ These columns are in the database and accepted by `POST /api/bot/items` now.
 | `status` | no | `new` (default, just collected), `picked` (fact-checked and selected), or `rejected`. |
 | `picked_at` | — | Set by the API the first time `status` is `picked`. Do not invent it. |
 
-Watchers always post items as `status: "new"`. Only FT-PM marks `picked`, and only after a fact-check against the firm's own page. Picks show on the public home page immediately.
+Watchers always post items as `status: "new"`. Only FT-PM marks `picked`, and only after a fact-check against the firm's own page. Picks go into the public ranking immediately.
 
 ## `items` — added columns (live since Nov 26, 2026)
 

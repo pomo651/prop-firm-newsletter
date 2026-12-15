@@ -42,7 +42,7 @@ Optional (from Dec 14, 2026; FT-PM): `status` (`active` | `pending` | `retired`)
 - Required: `url`, `title`, `source_name`. Optional: `source_id` (from `GET /api/bot/registry`; preferred), `verified` (FT-PM: did it match the firm's own page? a pick counts as `true`), `impact_adj` (−0.2 to +0.2) + `impact_reason` (public), `expires_at` (ISO; promos and deadlines), `summary`, `category` (`rule_change` | `launch` | `payout` | `pricing` | `promo` | `allegation`), `source_published_at` (ISO time the firm/source posted it), `evidence` (`official` | `firm_x_post` | `community`), `evidence_url`, `notes`, `source_url` (must match a source already sent), `firm`, `collected_by` (FT-sources / FT-community / FT-PM), `collected_at` (ISO time, default now).
 - `status`: `new` when collected, `picked` when FT-PM picks it (after fact-checking), `rejected` when dropped.
 - **Every item is linked to a registry source.** Without `source_id`, the site matches the item URL to a source (X handle, subreddit, YouTube or Telegram channel, or web host). An unknown channel is registered as a **pending** source (weight 0.30) for FT-PM to review.
-- **Picks show on the public home page right away** (Latest picks + the live animation). Only mark `picked` once the item is fact-checked.
+- **Picks go into the public ranking and the edition right away.** Only mark `picked` once the item is fact-checked. (The home page shows the last 7 days of published editions.)
 
 ## 3. Editions: the daily newsletter
 

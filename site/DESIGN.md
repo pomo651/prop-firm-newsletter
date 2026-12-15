@@ -19,14 +19,15 @@ Reference: Substack's reader pages, mainly [substack.com/explore](https://substa
 ┌──────────┬───────────────────────────────────────┬──────────────┐
 │ sidebar  │  main column (feed, max 680px)        │ right rail   │
 │ 240px    │  centred, max 1048px in total         │ 320px        │
-│ icon nav │                                       │ home only    │
+│ icon nav │                                       │ editions     │
 │ CTA      │                                       │ hidden <1200 │
 │ theme    │                                       │              │
 └──────────┴───────────────────────────────────────┴──────────────┘
 ```
 
-- Home and each edition (`/daily/<date>`) share one layout: feed column of `.post` rows split by hairlines, plus the same right rail (`components/SiteRail.tsx`). Daily (`/daily`) is the exception: no rail, a cover card for the latest edition, the firm × day tracker (`.tracker`, horizontal scroll with a sticky firm column on phones) and a 3-column grid of edition cards (`.ed-card`). On an edition page each row is one story (firm logo, number + source, headline, body, Why it matters, Why this is #N, source links).
-- Content is centred in the space right of the sidebar, max width 1048px (`--content-w` = feed 680 + gap 48 + rail 320), via `.page` in `app/(site)/layout.tsx`. Source pages and other article pages centre their 700px column. The home hero band's background bleeds full width, but its text uses the same centred 1048px column.
+- Home (`/`) follows Substack's home: a rounded accent banner (`.hero-card`, white serif title, white primary button, counters), then "This week's Top 10s": outlined pill topic filters (`.topic`, black when selected, a › button when they overflow) and a 4-column masonry of story cards (`components/WeekGrid.tsx`, `.masonry` / `.wk`, 3 / 2 / 1 columns below 1200 / 900 / 560px). A card is a light grey (`--hover`) rounded box: logo + firm, headline at 17px / 400, Why it matters in a white inset box, category tag + "#N · date". The newest #1 story is a big card spanning 2 columns with a logo cover. Home is up to 1184px wide (`--home-w`), no rail.
+- Each edition (`/daily/<date>`) uses a feed column of `.post` rows split by hairlines, plus the right rail (`components/SiteRail.tsx`). Daily (`/daily`) is the exception: no rail, a cover card for the latest edition, the firm × day tracker (`.tracker`, horizontal scroll with a sticky firm column on phones) and a 3-column grid of edition cards (`.ed-card`). On an edition page each row is one story (firm logo, number + source, headline, body, Why it matters, Why this is #N, source links).
+- Content is centred in the space right of the sidebar, max width 1048px (`--content-w` = feed 680 + gap 48 + rail 320), via `.page` in `app/(site)/layout.tsx`. Source pages and other article pages centre their 700px column.
 - Below 820px the sidebar becomes a top bar (logo, nav, theme controls) and the rail stacks under the feed.
 - Side gutter on phones: 16px. No horizontal page scroll.
 
@@ -85,14 +86,14 @@ Set on `<html>` by two attributes: `data-theme` (`light` | `dark`) and `data-acc
 | Pill chip `.chip` | radius 8px, 13px/600, `--surface-2`; selected = `--text` fill + `--bg` text (Explore's "All") |
 | Soft pill `.pill-soft` | accent-soft fill, accent-ink text (Substack's "Subscribe") |
 | Card `.card` | `--surface`, 1px `--line`, radius 12px, 24px padding |
-| Banner card `.banner` | solid accent fill, white serif title (Substack's green "Grow your publication") |
-| Post row `.post` | 40px round logo, name · time, title, category tag |
-| Logo `<Logo>` (`.avatar`) | The firm's or source's own site icon on a white circle with a hairline, served by `/api/logo?d=<domain>` (favicon, cached 30 days). The domain comes from `lib/logos.ts`: firm name → official site, else the source URL (help.topstep.com → topstep.com), else the account name on X / Reddit / Telegram (x.com/E8Markets → e8markets.com). Unknown or no icon → the first letter on `--accent-soft`. Used on the home feed, Top sources, the Sources table and each source page |
-| Hero band `.hero-band` | warm radial gradient from `--accent-soft` (jobs page) |
+| Post row `.post` | 40px round logo, name · time, title, category tag (edition pages) |
+| Logo `<Logo>` (`.avatar`) | The firm's or source's own site icon on a white circle with a hairline, served by `/api/logo?d=<domain>` (favicon, cached 30 days). The domain comes from `lib/logos.ts`: firm name → official site, else the source URL (help.topstep.com → topstep.com), else the account name on X / Reddit / Telegram (x.com/E8Markets → e8markets.com). Unknown or no icon → the first letter on `--accent-soft`. Used on the home cards, Top sources, the Sources table and each source page |
+| Home banner `.hero-card` | rounded 16px accent card with a soft white highlight, white serif title, white primary button + white-outline ghost button (Substack home banner) |
+| Topic pill `.topic` | radius 999px, 15px / 500, hairline outline on `--surface`; selected = `--heading` fill + `--bg` text; count in `--faint` |
+| Story card `.wk` | `--hover` fill, radius 16px, 16px padding; big variant spans 2 columns with a logo cover |
 
 ## 6. Theme + accent switch
 
 - Sidebar footer, one row: **Appearance** = Auto / Light / Dark (Substack's settings choice), with two colour dots right beside it for the **accent** (Orange default, Green).
 - Defaults: Auto + Orange. Saved in `localStorage` (`ft-theme`, `ft-accent`). A tiny inline script sets the attributes before first paint so there is no flash.
 - URL override for sharing a comparison: `?theme=dark&accent=orange` (also saved).
-- The home flow animation reads the tokens from CSS and redraws when either attribute changes.

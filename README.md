@@ -23,7 +23,7 @@ flowchart TD
 All times ET, with Edmonton time one hour earlier in brackets:
 
 1. About **5:15 AM** (4:15): FT-sources and FT-community sweep and post every item as `new`. The cutoff is 6:00 AM ET and the window is the previous 24 hours.
-2. From **6:05 AM** (5:05), done by **6:45 AM** (5:45): FT-PM fact-checks against the firm's own page and marks about 3 items `picked`. Picks show on the public home page immediately, so only mark one after the check.
+2. From **6:05 AM** (5:05), done by **6:45 AM** (5:45): FT-PM fact-checks against the firm's own page and marks about 3 items `picked`. Picks feed the public ranking and the edition right away, so only mark one after the check.
 3. **6:50 AM** (5:50), due by **7:15 AM** (6:15): FT-editor posts the edition as status `draft`.
 4. **7:45 AM** (6:45): the local FT-team's **auto-review** publishes the draft on pomo651's behalf if it passes every check (list in `site/BOT_API.md`). Otherwise it holds the draft and emails pomo651. Bots never publish.
 5. **8:00 AM** (7:00): FT-video builds the daily Short from the published edition. For now pomo651 approves and uploads it by hand.
@@ -74,7 +74,7 @@ Live: **https://prop-firm-newsletter.vercel.app** (Vercel project `prop-firm-new
 
 | Page | What it shows |
 |---|---|
-| `/` Home | Serif hero, the live animation (many sources → a few picks → the newsletter), live counters, the latest picks as a feed with category filter chips, and a right rail with "Read the daily" and the top 5 sources by weight. It refreshes every 30 seconds. |
+| `/` Home | Substack-style home (Dec 15, 2026): an orange banner with the counters, then **This week's Top 10s**: every story from the published editions of the last 7 days (SQL `ft_week_stories`) as a 4-column masonry of cards, the newest #1 story as a big card. Pill filters by topic: the `category` FT-grok sends plus finer topics read from the headline and Why it matters (`site/lib/topics.ts`: instant funding, promo & codes, competitions, payouts, drawdown & limits, account closures, scam alerts, pricing, copy trading, new firms, futures, forex & CFD). Each card opens that story in its edition. |
 | `/daily` Daily newsletter | Latest edition as a cover card, then **Who made the news**: a firm × day table (logo where a firm was in that day's edition; click a logo to open that story, click a firm for `/daily?firm=<slug>` with only its stories), then all earlier editions as cards. One page per edition at `/daily/YYYY-MM-DD`: one row per story with the firm logo, and "Why this is #N" (the score breakdown) under each. Both pages have the Home right rail. |
 | `/sources` Sources | Every source we read, by channel tier, with its weight, "holds up" rate and reader upvotes. Sources found by the bots but not yet reviewed are listed as pending. One page per source at `/sources/<slug>` with its weight breakdown and the last 30 days of items. Readers suggest new ones at `/sources/suggest`; every decision is public at `/sources/log`. The full registry is public at `/sources.json`. |
 | `/how-we-pick` How we pick | The daily Top 10 and weekly Top 5 rules, the live ranking with every score, and the tier table, all read from the scoring config. |
@@ -83,7 +83,7 @@ The left sidebar has these four pages. The admin (below) is separate and not lin
 
 **Look (Dec 14, 2026).** The public site follows `site/DESIGN.md`: a Substack-style reader look (Spectral serif headlines, system sans body, hairlines, 8px buttons). The accent is **orange** by default (pomo651, Dec 14, 2026). At the bottom of the sidebar, **Appearance** (Auto / Light / Dark) has two colour dots beside it to switch the accent (Orange / Green), saved per browser. A link can force them: `?theme=dark&accent=orange`. Nothing about the data or the bot API changed. The admin keeps its own bustem look.
 
-**Firm logos (Dec 14, 2026).** Firms and sources show their own logo (their site's icon) on the home feed, Top sources, the Sources table and each source page. The page works out which site from the item's `firm`, the source URL, or the X / Reddit / Telegram account name, using the list in `site/lib/logos.ts`. A firm or account that isn't known shows its first letter instead. FT-grok: writing the exact firm name in `firm` (e.g. `Goat Funded Trader`) is what makes the right logo show. A new firm needs one line in `FIRM_DOMAINS`.
+**Firm logos (Dec 14, 2026).** Firms and sources show their own logo (their site's icon) on the home cards, Top sources, the Sources table and each source page. The page works out which site from the item's `firm`, the source URL, or the X / Reddit / Telegram account name, using the list in `site/lib/logos.ts`. A firm or account that isn't known shows its first letter instead. FT-grok: writing the exact firm name in `firm` (e.g. `Goat Funded Trader`) is what makes the right logo show. A new firm needs one line in `FIRM_DOMAINS`.
 
 ## Admin (added Nov 26, 2026)
 
@@ -107,7 +107,7 @@ The left sidebar has these four pages. The admin (below) is separate and not lin
 
 **Rules that change for the bot team**
 
-1. Anything marked `picked` appears on the public home page right away. Pick only fact-checked items.
+1. Anything marked `picked` goes into the public ranking and the edition right away. Pick only fact-checked items.
 2. Editions are posted as `draft`. Only the owner publishes one, so "nothing goes out until the owner approves" still holds on the site.
 3. The newsletter is **daily** (owner confirmed Nov 25, 2026). The `editions/*.txt|md` files remain the working drafts. Post the final version to `/api/bot/editions` too.
 
@@ -125,7 +125,7 @@ The left sidebar has these four pages. The admin (below) is separate and not lin
 
 **Publishing by hand (owner only).** pomo651 opens `/daily?preview=<PREVIEW_KEY>`, opens the draft, enters the owner key, and clicks **Publish edition**. **Approve Short for upload** works the same way. Bots can't publish, can't change a published edition, and can't change an approved Short.
 
-**New data fields (Nov 26, 2026).** Items accept `category`, `source_published_at`, `evidence`, `evidence_url` and `notes`. Shorts are posted with `POST /api/bot/videos`. Details: `site/BOT_API.md` and `plan/DATA_FORMAT.md`. On the home page, picks now show their category tag.
+**New data fields (Nov 26, 2026).** Items accept `category`, `source_published_at`, `evidence`, `evidence_url` and `notes`. Shorts are posted with `POST /api/bot/videos`. Details: `site/BOT_API.md` and `plan/DATA_FORMAT.md`. On the home page, stories show their category tag.
 
 ## Sources, weights and scoring (added Dec 14, 2026)
 

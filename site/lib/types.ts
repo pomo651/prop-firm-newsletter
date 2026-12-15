@@ -25,6 +25,12 @@ export type Stats = {
   at: string;
 };
 
+// One story from a published edition (public.ft_week_stories); the home page shows the last 7 days.
+export type WeekStory = {
+  edition_date: string; n: number; headline: string; body: string | null; why: string | null;
+  url: string | null; firm: string | null; category: Category | null; source: string | null;
+};
+
 export type Section = { headline: string; body: string; why?: string; sources?: string[] };
 
 export type EditionSummary = {
