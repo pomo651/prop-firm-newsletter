@@ -329,22 +329,24 @@ const CONCEPTS = [
 
 // ----------------------------------------------------------------- B. Night trading floor
 { key: 'night', tab: 'B · 夜盘交易大厅', title: '夜盘交易大厅', en: 'Night Trading Floor',
-  desc: '一个深色的交易大厅：一排排多屏工位，屏幕上是跳动的 K 线；正面一整面行情墙和跑马灯，上方挂着东京、伦敦、纽约三地时钟，亮灯表示该市场正在交易。角落是玻璃"作战室"，用来开盘前开会。',
+  desc: '一个深色的交易大厅：一排排多屏工位，屏幕上是跳动的 K 线；正面一整面行情墙和跑马灯，上方挂着东京、伦敦、纽约三地时钟，亮灯表示该市场正在交易。角落是玻璃"作战室"，用来开盘前开会。右上角可以切换夜晚和白天，内容不变。',
   why: ['最像真正的交易台，进来就进入状态', '三地时钟 + 盘中亮灯，直接提醒现在是哪个时段', '夜盘、亚盘的人也有一个"灯亮着"的地方'],
   fit: ['行情墙只放公开信息和今日重要数据（FOMC、CPI），不放喊单', '作战室 = 开盘前 15 分钟的"计划会"', '工位数 = 当前在岗人数，空位暗着'],
-  view: 12.5, cam: [18, 15, 20], center: [0, 0, 0],
-  build() {
-    scene.background = new THREE.Color(0x0d1119); scene.fog = new THREE.Fog(0x0d1119, 40, 80);
-    scene.add(new THREE.HemisphereLight(0x5d7aa8, 0x10131a, 0.55));
-    const key = new THREE.DirectionalLight(0x9fb6e0, 0.9); key.position.set(-10, 20, 14); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+  view: 12.5, cam: [18, 15, 20], center: [0, 0, 0], extra: [['夜晚', 'night'], ['白天', 'day']],
+  build(mode = 'night') {
+    // Same room and content both ways; 'day' only swaps the palette and lighting.
+    const D = (day, night) => (mode === 'day' ? day : night);
+    const bg = D(0xe9ecef, 0x0d1119); scene.background = new THREE.Color(bg); scene.fog = new THREE.Fog(bg, 40, 80);
+    scene.add(new THREE.HemisphereLight(D(0xffffff, 0x5d7aa8), D(0x9a8f80, 0x10131a), D(0.8, 0.55)));
+    const key = new THREE.DirectionalLight(D(0xfff1dc, 0x9fb6e0), D(1.8, 0.9)); key.position.set(-10, 20, 14); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
     Object.assign(key.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20 }); scene.add(key);
-    renderer.toneMappingExposure = 1.15;
-    const floorM = new THREE.MeshStandardMaterial({ map: tiled(tiles('#252b38', '#1c212c'), 22, 16), roughness: 0.55, metalness: 0.2 });
+    renderer.toneMappingExposure = D(0.95, 1.15);
+    const floorM = new THREE.MeshStandardMaterial({ map: tiled(D(plank('#c9a77c', '#bf9c70'), tiles('#252b38', '#1c212c')), D(8, 22), D(6, 16)), roughness: D(0.5, 0.55), metalness: D(0.05, 0.2) });
     floorPlane(-11, -8, 11, 8, floorM);
-    const wallM = mat(0x1a1f2a, { roughness: 0.8 }), frame = mat(0x0a0c10, { metalness: 0.6 });
+    const wallM = mat(D(0xe4e2dc, 0x1a1f2a), { roughness: 0.8 }), frame = mat(D(0x8d96a1, 0x0a0c10), { metalness: 0.6 });
     solidWall(-11, -8, 11, -8, 3.4, wallM); solidWall(-11, -8, -11, 8, 3.4, wallM);
-    const deskTop = mat(0x2a2f3a, { roughness: 0.4 }), leg = mat(0x50555f, { metalness: 0.7, roughness: 0.3 }), chairM = mat(0x15171c), base = mat(0x3b3f47, { metalness: 0.7 });
-    const charts = makeCharts(12, { bg: '#05070b', grid: '#121826', up: '#2fe08d', down: '#ff4d5e', line: '#ffb547', text: '#c8d6ea' });
+    const deskTop = mat(D(0xf3f2ee, 0x2a2f3a), { roughness: 0.4 }), leg = mat(D(0xb4bac2, 0x50555f), { metalness: 0.7, roughness: 0.3 }), chairM = mat(D(0x3a3f48, 0x15171c)), base = mat(D(0x9aa0a8, 0x3b3f47), { metalness: 0.7 });
+    const charts = makeCharts(12, { bg: '#05070b', grid: '#121826', up: '#2fe08d', down: '#ff4d5e', line: '#ffb547', text: '#c8d6ea' }); // dark charts by day too, like a real desk
     // video wall + ticker
     const wall = new THREE.Group(); scene.add(wall);
     for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) add(rbox(2.4, 1.32, 0.05, 0.01), screenMat(charts[(i + j * 6) % charts.length]), -6.25 + i * 2.5, 1.45 + j * 1.38, -7.86);
@@ -358,30 +360,31 @@ const CONCEPTS = [
       const x = -4 + i * 4, cv = canvasTex(256, 256, () => {}); const face = add(new THREE.CircleGeometry(0.55, 40), new THREE.MeshBasicMaterial({ map: cv.t }), x, 3.15, -7.85, { cast: false });
       const lamp = add(new THREE.SphereGeometry(0.09, 16, 12), glow(0x2fe08d, 0), x + 0.75, 3.15, -7.8, { cast: false });
       onTick(() => { const d = new Date(), h = (d.getUTCHours() + tz + 24) % 24 + d.getUTCMinutes() / 60, g = cv.g; g.clearRect(0, 0, 256, 256);
-        g.fillStyle = '#0b0f16'; g.beginPath(); g.arc(128, 128, 124, 0, 7); g.fill(); g.strokeStyle = '#3a4456'; g.lineWidth = 6; g.stroke();
+        g.fillStyle = D('#ffffff', '#0b0f16'); g.beginPath(); g.arc(128, 128, 124, 0, 7); g.fill(); g.strokeStyle = D('#c3cbd6', '#3a4456'); g.lineWidth = 6; g.stroke();
         const hand = (a, len, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(128, 128); g.lineTo(128 + Math.sin(a) * len, 128 - Math.cos(a) * len); g.stroke(); };
-        hand((h % 12) / 12 * Math.PI * 2, 60, 10, '#e8eef7'); hand(d.getUTCMinutes() / 60 * Math.PI * 2, 92, 6, '#e8eef7');
-        g.fillStyle = '#9fb0c8'; g.font = '600 34px -apple-system, "PingFang SC"'; g.textAlign = 'center'; g.fillText(name, 128, 210); cv.t.needsUpdate = true;
-        const on = h >= open && h < close; lamp.material.emissive.setHex(on ? 0x2fe08d : 0x5a2a2f); lamp.material.emissiveIntensity = on ? 2.2 : 0.8; });
+        const ink = D('#1a1a1a', '#e8eef7'); hand((h % 12) / 12 * Math.PI * 2, 60, 10, ink); hand(d.getUTCMinutes() / 60 * Math.PI * 2, 92, 6, ink);
+        g.fillStyle = D('#5a6575', '#9fb0c8'); g.font = '600 34px -apple-system, "PingFang SC"'; g.textAlign = 'center'; g.fillText(name, 128, 210); cv.t.needsUpdate = true;
+        const on = h >= open && h < close; lamp.material.emissive.setHex(on ? D(0x12b85a, 0x2fe08d) : D(0xc0525c, 0x5a2a2f)); lamp.material.emissiveIntensity = on ? 2.2 : 0.8; });
     });
     // rows of 4-screen stations facing the wall
     for (let row = 0; row < 3; row++) for (let i = 0; i < 6; i++) {
       const x = -6.6 + i * 2.15, z = -3.4 + row * 2.4, on = Math.random() < 0.72;
       station({ x, z, rotY: 0, screens: on ? 4 : 3, deskW: 1.9, top: deskTop, leg, chairM, base, charts: on ? charts : [{ tex: null }], sitter: on, headset: Math.random() < 0.4 });
-      const pl = new THREE.PointLight(0x5f8cff, on ? 1.6 : 0, 2.4, 1.8); pl.position.set(x, 1.3, z + 0.1); scene.add(pl);
+      const pl = new THREE.PointLight(0x5f8cff, on ? D(0, 1.6) : 0, 2.4, 1.8); pl.position.set(x, 1.3, z + 0.1); scene.add(pl);
     }
     // war room (glass) on the right
-    floorPlane(5.5, 1.5, 11, 8, mat(0x1e2430, { roughness: 0.6 }), 0.004);
+    floorPlane(5.5, 1.5, 11, 8, mat(D(0x8c96a3, 0x1e2430), { roughness: 0.6 }), 0.004);
     glassWall(5.5, 1.5, 11, 1.5, 2.6, frame, 0x8fb4ff); glassWall(5.5, 1.5, 5.5, 5.5, 2.6, frame, 0x8fb4ff); glassWall(5.5, 6.7, 5.5, 8, 2.6, frame, 0x8fb4ff);
-    add(rbox(3.4, 0.06, 1.3, 0.03), mat(0x30384a), 8.3, 0.74, 4.8); add(box(0.08, 0.72, 1), leg, 7, 0.36, 4.8); add(box(0.08, 0.72, 1), leg, 9.6, 0.36, 4.8);
+    add(rbox(3.4, 0.06, 1.3, 0.03), mat(D(0xdfe4ea, 0x30384a)), 8.3, 0.74, 4.8); add(box(0.08, 0.72, 1), leg, 7, 0.36, 4.8); add(box(0.08, 0.72, 1), leg, 9.6, 0.36, 4.8);
     for (let i = 0; i < 3; i++) { const x = 7.2 + i * 1.1; chair(x, 3.9, Math.PI, chairM, base); chair(x, 5.7, 0, chairM, base); const p = person({ state: 'sit' }); p.root.position.set(x, 0, i % 2 ? 3.9 : 5.7); p.root.rotation.y = i % 2 ? 0 : Math.PI; }
-    const plan = canvasTex(512, 256, g => { g.fillStyle = '#0b1220'; g.fillRect(0, 0, 512, 256); g.fillStyle = '#ffb547'; g.font = '700 38px -apple-system, "PingFang SC"'; g.fillText('今日 14:00 FOMC', 24, 60);
-      g.fillStyle = '#c8d6ea'; g.font = '28px -apple-system, "PingFang SC"'; g.fillText('13:45 起不开新仓', 24, 120); g.fillText('最多 3 单 · 亏 2R 收工', 24, 170); g.fillText('计划内的单才算数', 24, 220); });
+    const plan = canvasTex(512, 256, g => { g.fillStyle = D('#f7f9fc', '#0b1220'); g.fillRect(0, 0, 512, 256); g.fillStyle = D('#c46a00', '#ffb547'); g.font = '700 38px -apple-system, "PingFang SC"'; g.fillText('今日 14:00 FOMC', 24, 60);
+      g.fillStyle = D('#1a1a1a', '#c8d6ea'); g.font = '28px -apple-system, "PingFang SC"'; g.fillText('13:45 起不开新仓', 24, 120); g.fillText('最多 3 单 · 亏 2R 收工', 24, 170); g.fillText('计划内的单才算数', 24, 220); });
     const pm = add(new THREE.PlaneGeometry(2.6, 1.3), new THREE.MeshBasicMaterial({ map: plan.t }), 10.85, 1.5, 4.8, { cast: false }); pm.rotation.y = -Math.PI / 2;
-    tag('作战室 · 开盘前计划会', 8.3, 3.2, 4.8, { size: 0.42, bg: 'rgba(20,26,38,0.9)', fg: '#e8eef7' });
-    tag('行情墙 · 只放公开数据', 0, 4.4, -7.4, { size: 0.42, bg: 'rgba(20,26,38,0.9)', fg: '#e8eef7' });
+    const tagStyle = { size: 0.42, bg: 'rgba(20,26,38,0.9)', fg: '#e8eef7' };
+    tag('作战室 · 开盘前计划会', 8.3, 3.2, 4.8, tagStyle);
+    tag('行情墙 · 只放公开数据', 0, 4.4, -7.4, tagStyle);
     // server racks + walkers
-    for (let i = 0; i < 4; i++) { add(rbox(0.7, 2, 0.8, 0.02), mat(0x0e1117, { metalness: 0.5 }), -10.4, 1, 1.5 + i * 0.85); for (let k = 0; k < 8; k++) add(box(0.02, 0.03, 0.5), glow(k % 3 ? 0x2fe08d : 0x4f8dff, 2), -10.04, 0.3 + k * 0.2, 1.5 + i * 0.85, { cast: false }); }
+    for (let i = 0; i < 4; i++) { add(rbox(0.7, 2, 0.8, 0.02), mat(D(0x3a404a, 0x0e1117), { metalness: 0.5 }), -10.4, 1, 1.5 + i * 0.85); for (let k = 0; k < 8; k++) add(box(0.02, 0.03, 0.5), glow(k % 3 ? 0x2fe08d : 0x4f8dff, 2), -10.04, 0.3 + k * 0.2, 1.5 + i * 0.85, { cast: false }); }
     walker([[-8, 5.5], [4, 5.5], [4, 6.6], [-8, 6.6]], { pause: true, speed: 0.9 }); walker([[4.6, -6.5], [4.6, 6.5]], { pause: true });
     plant(-10.4, -7.4, 0, 1.2); plant(4.8, 7.4, 0, 1.2);
   } },
