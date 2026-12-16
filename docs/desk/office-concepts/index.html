@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trading Desk 办公室方案</title>
+<!-- Five office concepts for Trading Desk, to compare side by side (Jason, 2026-12-15).
+     All geometry is drawn in code (no outside models). three.js loads from jsDelivr, so it needs internet.
+     Drag to rotate, scroll to zoom, right-drag (or two fingers) to pan. -->
+<style>
+  :root { --bg: #fafaf8; --surface: #ffffff; --text: #1a1a1a; --muted: #6b7280; --border: #e5e7eb; --accent: #2563eb; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0f1115;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; color: var(--text); }
+  canvas { display: block; }
+  .panel { position: fixed; background: rgba(255,255,255,0.94); border: 1px solid var(--border); border-radius: 12px;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.12); font-size: 14px; line-height: 1.6; }
+  #tabs { top: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; padding: 5px; }
+  #tabs button { border: 0; background: transparent; padding: 7px 14px; border-radius: 8px; font: inherit; font-weight: 500; cursor: pointer; color: var(--muted); white-space: nowrap; }
+  #tabs button[aria-pressed="true"] { background: #1a1a1a; color: #fff; }
+  #info { top: 76px; left: 16px; width: 300px; padding: 16px 18px; max-height: calc(100vh - 110px); overflow-y: auto; }
+  #info h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
+  #info .en { color: var(--muted); font-size: 13px; margin: 2px 0 10px; }
+  #info p { margin: 0 0 10px; }
+  #info h4 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 12px 0 4px; }
+  #info ul { margin: 0; padding-left: 18px; }
+  #info li { margin: 2px 0; }
+  #extra { margin-top: 12px; display: flex; gap: 6px; flex-wrap: wrap; }
+  #extra button { border: 1px solid var(--border); background: #fff; border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  #extra button[aria-pressed="true"] { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+  #help { bottom: 16px; left: 50%; transform: translateX(-50%); padding: 8px 14px; font-size: 13px; color: var(--muted); }
+  @media (max-width: 760px) { #info { display: none; } #tabs { left: 8px; right: 8px; transform: none; overflow-x: auto; } }
+</style>
+<script type="importmap">{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }</script>
+</head>
+<body>
+<div id="tabs" class="panel"></div>
+<div id="info" class="panel"><h1></h1><div class="en"></div><p class="desc"></p><h4>为什么适合 trader</h4><ul class="why"></ul><h4>放进产品里</h4><ul class="fit"></ul><div id="extra"></div></div>
+<div id="help" class="panel">拖动旋转 · 滚轮缩放 · 右键拖动平移</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+// ======================================================================= shared kit
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+const camera = new THREE.OrthographicCamera();
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.minZoom = 0.5; controls.maxZoom = 4; controls.maxPolarAngle = 1.32; controls.minPolarAngle = 0.35;
+let VIEW = 12;
+function resize() {
+  const a = innerWidth / innerHeight;
+  Object.assign(camera, { left: -VIEW * a, right: VIEW * a, top: VIEW, bottom: -VIEW, near: -200, far: 400 });
+  camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
+}
+addEventListener('resize', resize);
+
+let scene, updaters = [];
+const onTick = f => updaters.push(f);
+const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o });
+const glow = (color, i = 1) => new THREE.MeshStandardMaterial({ color: 0x000000, emissive: color, emissiveIntensity: i, roughness: 0.3 });
+const glassMat = (tint = 0xffffff, op = 0.18) => new THREE.MeshPhysicalMaterial({ color: tint, roughness: 0.05, metalness: 0, transparent: true, opacity: op, depthWrite: false });
+const rbox = (w, h, d, r = 0.03) => new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.01, h / 2.01, d / 2.01));
+const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+function add(geo, m, x, y, z, { cast = true, receive = true, parent } = {}) {
+  const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = cast; o.receiveShadow = receive; (parent ?? scene).add(o); return o;
+}
+function label(text, { size = 0.45, bg = 'rgba(255,255,255,0.94)', fg = '#1a1a1a', weight = 600 } = {}) {
+  const c = document.createElement('canvas'), g = c.getContext('2d'), px = 48;
+  const font = `${weight} ${px}px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif`;
+  g.font = font; c.width = Math.ceil(g.measureText(text).width) + 48; c.height = px + 30;
+  g.font = font; g.fillStyle = bg; g.beginPath(); g.roundRect(0, 0, c.width, c.height, c.height / 2); g.fill();
+  g.fillStyle = fg; g.textBaseline = 'middle'; g.fillText(text, 24, c.height / 2 + 2);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false })); s.scale.set(size * c.width / c.height, size, 1); s.renderOrder = 10; return s;
+}
+function tag(text, x, y, z, o) { const l = label(text, o); l.position.set(x, y, z); scene.add(l); return l; }
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); draw(g, w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return { t, g, c };
+}
+function floorPlane(x0, z0, x1, z1, m, y = 0) {
+  const o = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), m); o.rotation.x = -Math.PI / 2;
+  o.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); o.receiveShadow = true; scene.add(o); return o;
+}
+function tiled(draw, repX, repY, size = 256) {
+  const { t } = canvasTex(size, size, draw); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repX, repY); return t;
+}
+const plank = (base, alt) => (g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? alt : base; g.fillRect(0, i * h / 8, w, h / 8 - 2); g.fillStyle = 'rgba(0,0,0,0.08)'; g.fillRect(((i * 97) % w), i * h / 8, 2, h / 8); } };
+const carpet = (a, b) => (g, w, h) => { g.fillStyle = a; g.fillRect(0, 0, w, h); g.fillStyle = b; g.fillRect(0, 0, w / 2, h / 2); g.fillRect(w / 2, h / 2, w / 2, h / 2); for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.05})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } };
+const tiles = (a, line) => (g, w, h) => { g.fillStyle = a; g.fillRect(0, 0, w, h); g.strokeStyle = line; g.lineWidth = 3; g.strokeRect(0, 0, w, h); };
+
+// ---- charts on screens: a few shared animated canvases
+function makeCharts(n, theme) {
+  const list = [];
+  for (let k = 0; k < n; k++) {
+    const { t, g, c } = canvasTex(256, 160, () => {});
+    let p = 100, series = []; for (let i = 0; i < 40; i++) { const o = p; p += (Math.random() - 0.48) * 3; series.push([o, p, Math.max(o, p) + Math.random() * 1.5, Math.min(o, p) - Math.random() * 1.5]); }
+    const kind = k % 3;
+    const draw = () => {
+      g.fillStyle = theme.bg; g.fillRect(0, 0, 256, 160);
+      g.strokeStyle = theme.grid; g.lineWidth = 1; for (let y = 20; y < 160; y += 28) { g.beginPath(); g.moveTo(0, y); g.lineTo(256, y); g.stroke(); }
+      const hi = Math.max(...series.map(s => s[2])), lo = Math.min(...series.map(s => s[3])), Y = v => 150 - (v - lo) / (hi - lo + 0.01) * 130;
+      if (kind === 2) { g.strokeStyle = theme.line; g.lineWidth = 3; g.beginPath(); series.forEach((s, i) => g.lineTo(6 + i * 6.2, Y(s[1]))); g.stroke(); }
+      else series.forEach((s, i) => { const up = s[1] >= s[0]; g.fillStyle = g.strokeStyle = up ? theme.up : theme.down; const x = 6 + i * 6.2;
+        g.beginPath(); g.moveTo(x, Y(s[2])); g.lineTo(x, Y(s[3])); g.stroke(); g.fillRect(x - 2, Math.min(Y(s[0]), Y(s[1])), 4, Math.max(2, Math.abs(Y(s[0]) - Y(s[1])))); });
+      if (kind === 1) { g.fillStyle = theme.text; g.font = '600 16px ui-monospace, monospace'; g.fillText(['NQ', 'ES', 'GC', 'CL', 'EURUSD', 'BTC'][k % 6], 8, 18); }
+      t.needsUpdate = true;
+    };
+    draw(); list.push({ tex: t, tick() { const o = series[series.length - 1][1], q = o + (Math.random() - 0.48) * 3; series.push([o, q, Math.max(o, q) + Math.random(), Math.min(o, q) - Math.random()]); series.shift(); draw(); } });
+  }
+  let acc = 0; onTick((t, dt) => { acc += dt; if (acc > 0.9) { acc = 0; list[Math.floor(Math.random() * list.length)].tick(); } });
+  return list;
+}
+const screenMat = chart => new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: chart.tex, emissiveIntensity: 1, roughness: 0.25 });
+
+// ---- people
+const SKIN = [0xf1c9a5, 0xe0ac84, 0xc68863, 0x8d5a3b, 0xf6d7bd];
+const SHIRTS = [0x2f5d8a, 0xd9d4c7, 0x7b4b3a, 0x3f6b52, 0xb8473d, 0x4a4a55, 0xe6b450, 0x6d5fa6];
+const HAIR = [0x2b2018, 0x5a3b22, 0x1a1a1a, 0xb08a4f, 0x7a4a2a];
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function person(o = {}) {
+  const shirt = o.shirt ?? pick(SHIRTS), pants = o.pants ?? pick([0x2b2f3a, 0x3d3a36, 0x55606e, 0x1f2328]), skin = o.skin ?? pick(SKIN), hair = o.hair ?? pick(HAIR);
+  const pm = c => mat(c, { roughness: 0.65 });
+  const part = (geo, c, parent, x, y, z) => { const m = new THREE.Mesh(geo, pm(c)); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
+  const root = new THREE.Group(), hips = new THREE.Group(); hips.position.y = 0.52; root.add(hips);
+  const torso = part(rbox(0.34, 0.44, 0.2, 0.08), shirt, hips, 0, 0.25, 0);
+  const neck = new THREE.Group(); neck.position.set(0, 0.5, 0); hips.add(neck);
+  part(new THREE.SphereGeometry(0.15, 18, 14), skin, neck, 0, 0.12, 0);
+  part(new THREE.SphereGeometry(0.158, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.52), hair, neck, 0, 0.13, -0.01).rotation.x = -0.25;
+  const limb = (r, len) => new THREE.CapsuleGeometry(r, len, 4, 8);
+  const arms = [-1, 1].map(s => { const sh = new THREE.Group(); sh.position.set(s * 0.215, 0.42, 0); hips.add(sh); part(limb(0.052, 0.26), shirt, sh, 0, -0.16, 0); part(limb(0.045, 0.1), skin, sh, 0, -0.36, 0); return sh; });
+  const legs = [-1, 1].map(s => { const hp = new THREE.Group(); hp.position.set(s * 0.085, 0, 0); hips.add(hp); part(limb(0.065, 0.33), pants, hp, 0, -0.24, 0); part(rbox(0.11, 0.07, 0.2, 0.03), 0x2b2b2b, hp, 0, -0.48, 0.04); return hp; });
+  if (o.headset) part(new THREE.TorusGeometry(0.16, 0.022, 6, 16, Math.PI), 0x111111, neck, 0, 0.14, 0).rotation.z = 0;
+  (o.parent ?? scene).add(root);
+  const p = { root, hips, torso, neck, arms, legs, ph: Math.random() * 10, state: o.state ?? 'idle', wt: 0 };
+  onTick((t, dt) => pose(p, t, dt));
+  return p;
+}
+function pose(p, t, dt) {
+  const ph = p.ph;
+  if (p.state === 'walk') {
+    p.wt += dt * 10; const s = Math.sin(p.wt);
+    p.legs[0].rotation.x = s * 0.6; p.legs[1].rotation.x = -s * 0.6; p.arms[0].rotation.x = -s * 0.5; p.arms[1].rotation.x = s * 0.5;
+    p.hips.position.y = 0.52 + Math.abs(Math.cos(p.wt)) * 0.03;
+  } else if (p.state === 'sit') {
+    p.hips.position.y = 0.5; p.legs.forEach(l => l.rotation.x = -Math.PI / 2 + 0.12);
+    p.arms[0].rotation.x = -1.05 + Math.sin(t * 14 + ph) * 0.07; p.arms[1].rotation.x = -1.05 + Math.sin(t * 13 + ph + 1.7) * 0.07;
+    p.arms[0].rotation.z = 0.12; p.arms[1].rotation.z = -0.12;
+    p.neck.rotation.y = Math.sin(t * 0.31 + ph) * 0.2; p.neck.rotation.x = 0.1;
+  } else if (p.state === 'lounge') {
+    p.hips.position.y = 0.45; p.legs.forEach(l => l.rotation.x = -Math.PI / 2 + 0.25);
+    p.arms[0].rotation.x = -0.4; p.arms[1].rotation.x = -0.9 + Math.sin(t * 0.8 + ph) * 0.2; p.neck.rotation.y = Math.sin(t * 0.4 + ph) * 0.5;
+  } else if (p.state === 'talk') {
+    p.arms[1].rotation.x = -0.6 + Math.sin(t * 3 + ph) * 0.35; p.arms[0].rotation.x = Math.sin(t * 1.1 + ph) * 0.05; p.neck.rotation.y = Math.sin(t * 0.9 + ph) * 0.25; p.legs.forEach(l => l.rotation.x = 0);
+  } else {
+    p.legs.forEach(l => l.rotation.x *= 0.8); p.arms[0].rotation.x = Math.sin(t * 1.1 + ph) * 0.04; p.arms[1].rotation.x = -Math.sin(t * 1.1 + ph) * 0.04;
+    p.neck.rotation.y = Math.sin(t * 0.45 + ph) * 0.4; p.torso.scale.y = 1 + Math.sin(t * 2 + ph) * 0.015;
+  }
+}
+// A person walking a loop of points (x, z), with optional pauses.
+function walker(points, o = {}) {
+  const p = person({ ...o, state: 'walk' }); const speed = o.speed ?? 1.1; let i = 0, wait = 0; const y0 = o.y ?? 0;
+  p.root.position.set(points[0][0], y0, points[0][1]);
+  onTick((t, dt) => {
+    if (wait > 0) { wait -= dt; p.state = 'idle'; return; }
+    const [tx, tz] = points[(i + 1) % points.length], dx = tx - p.root.position.x, dz = tz - p.root.position.z, d = Math.hypot(dx, dz);
+    if (d < 0.05) { i = (i + 1) % points.length; if (o.pause && Math.random() < 0.35) wait = 1 + Math.random() * 2.5; return; }
+    p.state = 'walk'; const s = Math.min(d, speed * dt); p.root.position.x += dx / d * s; p.root.position.z += dz / d * s;
+    p.root.rotation.y = Math.atan2(dx, dz);
+  });
+  return p;
+}
+function chair(x, z, rotY, m, base, parent) {
+  const g = new THREE.Group();
+  [[rbox(0.48, 0.08, 0.46, 0.035), m, 0, 0.45, 0], [rbox(0.48, 0.5, 0.06, 0.035), m, 0, 0.72, 0.21], [new THREE.CylinderGeometry(0.03, 0.03, 0.42, 8), base, 0, 0.22, 0], [new THREE.CylinderGeometry(0.24, 0.24, 0.03, 5), base, 0, 0.02, 0]]
+    .forEach(([geo, mm, a, b, c]) => { const o = new THREE.Mesh(geo, mm); o.position.set(a, b, c); o.castShadow = true; g.add(o); });
+  g.position.set(x, 0, z); g.rotation.y = rotY; (parent ?? scene).add(g); return g;
+}
+// A seated trader at a desk facing -z (screens toward +z); rotY turns the whole station.
+function station({ x, z, rotY = 0, screens = 2, top, leg, chairM, base, charts, parent, deskW = 1.3, sitter = true, lamp, headset }) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY; (parent ?? scene).add(g);
+  add(rbox(deskW, 0.05, 0.7, 0.02), top, 0, 0.74, 0, { parent: g });
+  [-deskW / 2 + 0.05, deskW / 2 - 0.05].forEach(dx => add(box(0.05, 0.72, 0.6), leg, dx, 0.36, 0, { parent: g }));
+  const sw = Math.min(0.5, (deskW - 0.1) / screens - 0.03);
+  for (let i = 0; i < screens; i++) {
+    const sx = (i - (screens - 1) / 2) * (sw + 0.03), ang = screens > 1 ? -(i - (screens - 1) / 2) * 0.22 : 0;
+    const c = charts[(Math.random() * charts.length) | 0];
+    const s = add(rbox(sw, sw * 0.62, 0.025, 0.01), c.tex ? screenMat(c) : mat(0x07090d, { roughness: 0.2 }), sx, 1.08, -0.2, { parent: g }); s.rotation.y = ang;
+    add(rbox(sw + 0.03, sw * 0.62 + 0.03, 0.02, 0.01), mat(0x111111), sx, 1.08, -0.215, { parent: g }).rotation.y = ang;
+  }
+  add(box(0.05, 0.3, 0.05), leg, 0, 0.9, -0.25, { parent: g });
+  add(rbox(0.36, 0.015, 0.12, 0.006), mat(0x222222), 0, 0.775, 0.08, { parent: g });
+  if (lamp) { add(new THREE.CylinderGeometry(0.02, 0.06, 0.02, 12), mat(0x222222), deskW / 2 - 0.15, 0.775, -0.15, { parent: g }); add(new THREE.CylinderGeometry(0.012, 0.012, 0.35, 6), mat(0x333333), deskW / 2 - 0.15, 0.95, -0.15, { parent: g });
+    add(new THREE.ConeGeometry(0.08, 0.1, 12, 1, true), lamp, deskW / 2 - 0.15, 1.12, -0.12, { parent: g }); }
+  const ch = chair(0, 0.62, 0, chairM, base, g);
+  if (sitter) { const p = person({ state: 'sit', parent: g, headset }); p.root.position.set(0, 0, 0.6); p.root.rotation.y = Math.PI; }
+  return g;
+}
+function tree(x, z, s = 1, leaf = 0x6f9a5f, trunk = 0x7a5c3e, pot, parent) {
+  const o = { parent };
+  if (pot) add(new THREE.CylinderGeometry(0.3 * s, 0.26 * s, 0.4 * s, 18), pot, x, 0.2 * s, z, o);
+  add(new THREE.CylinderGeometry(0.05 * s, 0.08 * s, 1.2 * s, 8), mat(trunk, { roughness: 0.9 }), x, 0.6 * s + (pot ? 0.3 * s : 0), z, o);
+  const lm = mat(leaf, { roughness: 0.85, flatShading: true });
+  [[0, 1.6, 0, 0.6], [0.3, 1.4, 0.15, 0.42], [-0.28, 1.45, -0.15, 0.45], [0.05, 1.95, -0.05, 0.4]].forEach(([dx, y, dz, r]) => add(new THREE.IcosahedronGeometry(r * s, 1), lm, x + dx * s, (y + (pot ? 0.3 : 0)) * s, z + dz * s, o));
+}
+function plant(x, z, y = 0, s = 1) {
+  add(new THREE.CylinderGeometry(0.16 * s, 0.13 * s, 0.32 * s, 14), mat(0xf2f0ea), x, y + 0.16 * s, z);
+  const lm = mat(0x4f8a4a, { flatShading: true }); [[0, 0.55, 0, 0.22], [0.1, 0.45, 0.05, 0.16], [-0.1, 0.48, -0.05, 0.17]].forEach(([dx, yy, dz, r]) => add(new THREE.IcosahedronGeometry(r * s, 0), lm, x + dx, y + yy * s, z + dz));
+}
+// Glass wall from (x0,z0) to (x1,z1), with a frame.
+function glassWall(x0, z0, x1, z1, h, frame, tint, y = 0) {
+  const len = Math.hypot(x1 - x0, z1 - z0), ang = Math.atan2(z1 - z0, x1 - x0), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+  const gw = add(box(len, h, 0.03), glassMat(tint), cx, y + h / 2, cz, { cast: false }); gw.rotation.y = -ang;
+  const top = add(box(len, 0.05, 0.06), frame, cx, y + h, cz, { cast: false }); top.rotation.y = -ang;
+  const bot = add(box(len, 0.06, 0.06), frame, cx, y + 0.03, cz, { cast: false }); bot.rotation.y = -ang;
+  for (let k = 0; k <= Math.round(len / 2.5); k++) { const f = k / Math.max(1, Math.round(len / 2.5)); add(box(0.05, h, 0.06), frame, x0 + (x1 - x0) * f, y + h / 2, z0 + (z1 - z0) * f); }
+}
+function solidWall(x0, z0, x1, z1, h, m, y = 0, t = 0.16) {
+  const len = Math.hypot(x1 - x0, z1 - z0), ang = Math.atan2(z1 - z0, x1 - x0);
+  const w = add(box(len + t, h, t), m, (x0 + x1) / 2, y + h / 2, (z0 + z1) / 2); w.rotation.y = -ang; return w;
+}
+function sofa(x, z, rotY, m, w = 1.6, parent) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY; (parent ?? scene).add(g);
+  add(rbox(w, 0.35, 0.7, 0.08), m, 0, 0.22, 0, { parent: g }); add(rbox(w, 0.45, 0.18, 0.08), m, 0, 0.5, 0.28, { parent: g });
+  [-1, 1].forEach(s => add(rbox(0.16, 0.42, 0.7, 0.06), m, s * (w / 2 - 0.08), 0.3, 0, { parent: g })); return g;
+}
+function lounger(x, z, rotY) { const p = person({ state: 'lounge' }); p.root.position.set(x, 0, z); p.root.rotation.y = rotY; return p; }
+function talker(x, z, rotY) { const p = person({ state: 'talk' }); p.root.position.set(x, 0, z); p.root.rotation.y = rotY; return p; }
+
+// ======================================================================= concepts
+const CONCEPTS = [
+// ----------------------------------------------------------------- A. Campus
+{ key: 'campus', tab: 'A · 交易园区', title: '交易园区', en: 'Trading Campus · 白天',
+  desc: '一座带庭院的低层工作楼，按品种分成几个工作室：期货、外汇、加密。中间是走廊，旁边有咖啡吧、复盘室和会议室，楼外有树和小路，人来人往。',
+  why: ['按品种分组，进门就能找到"同行"', '人走来走去，最有"一起上班"的感觉', '复盘室把"收盘后复盘"变成一个可以去的地方'],
+  fit: ['工作室 = 品种频道（NQ / 外汇 / 加密）', '复盘室 = 每天收盘后的 #复盘 聊天', '规模可扩：人多了再开新工作室'],
+  view: 12.5, cam: [22, 20, 22], center: [0, 0, 0],
+  build() {
+    scene.background = new THREE.Color(0xe9eee4);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xb8c4a8, 0.9));
+    const sun = new THREE.DirectionalLight(0xfff1dc, 2.6); sun.position.set(-14, 26, 12); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24 }); scene.add(sun);
+    renderer.toneMappingExposure = 1.05;
+    // ground: grass, paths
+    floorPlane(-30, -30, 30, 30, mat(0xb9c9a0, { roughness: 1 }), -0.06);
+    floorPlane(-30, 11.5, 30, 14, mat(0xd8d4ca, { roughness: 1 }), -0.05);
+    floorPlane(-2, 9, 2, 30, mat(0xd8d4ca, { roughness: 1 }), -0.05);
+    // building slab
+    add(box(26, 0.12, 18), mat(0xf3f1ec, { roughness: 0.8 }), 0, -0.04, 0, { cast: false });
+    const oak = new THREE.MeshStandardMaterial({ map: tiled(plank('#d9b98c', '#d2b083'), 6, 6), roughness: 0.6 });
+    const sage = new THREE.MeshStandardMaterial({ map: tiled(carpet('#b9c3b0', '#b2bca9'), 5, 5), roughness: 1 });
+    const stone = mat(0xeeebe4, { roughness: 0.5 });
+    const wallM = mat(0xf4f1ea, { roughness: 0.9 }), frame = mat(0x3a3a3a, { metalness: 0.4 }), capM = mat(0xc79a68, { roughness: 0.5 });
+    const deskTop = mat(0xf4f1ea), leg = mat(0xc9ccd0, { metalness: 0.6, roughness: 0.35 }), chairM = mat(0x3c3f44), base = mat(0x9aa0a6, { metalness: 0.7 });
+    const charts = makeCharts(8, { bg: '#0f1720', grid: '#1e2a36', up: '#3ccf91', down: '#f0645a', line: '#7cc0ff', text: '#d7e3ef' });
+    // rooms: back row z -9..-1, front row z 1..9 ; corridor z -1..1
+    const rooms = [
+      { x0: -13, x1: -4, z0: -9, z1: -1, f: oak, name: '期货工作室 · NQ / ES', kind: 'desks' },
+      { x0: -4, x1: 5, z0: -9, z1: -1, f: sage, name: '外汇工作室 · EURUSD', kind: 'desks' },
+      { x0: 5, x1: 13, z0: -9, z1: -1, f: oak, name: '会议室', kind: 'meet' },
+      { x0: -13, x1: -5, z0: 1, z1: 9, f: oak, name: '☕ 咖啡吧', kind: 'cafe' },
+      { x0: -5, x1: 4, z0: 1, z1: 9, f: sage, name: '加密工作室 · BTC', kind: 'desks' },
+      { x0: 4, x1: 13, z0: 1, z1: 9, f: oak, name: '复盘室', kind: 'review' },
+    ];
+    floorPlane(-13, -1, 13, 1, stone, 0.03);
+    rooms.forEach(r => {
+      floorPlane(r.x0, r.z0, r.x1, r.z1, r.f, 0.03);
+      // low walls with glass on top: walls on the outer side, glass toward the corridor
+      const outerZ = r.z0 < 0 ? r.z0 : r.z1, innerZ = r.z0 < 0 ? r.z1 : r.z0;
+      // Outer wall full height; room-to-room and corridor walls are low, with an oak cap, so you can see in.
+      solidWall(r.x0, outerZ, r.x1, outerZ, 1.8, wallM);
+      const mid = (r.x0 + r.x1) / 2, low = (a, b, c, d) => { solidWall(a, b, c, d, 0.85, wallM, 0, 0.14); const len = Math.hypot(c - a, d - b), cap = add(box(len + 0.18, 0.05, 0.2), capM, (a + c) / 2, 0.875, (b + d) / 2, { cast: false }); cap.rotation.y = -Math.atan2(d - b, c - a); };
+      low(r.x0, innerZ, mid - 0.8, innerZ); low(mid + 0.8, innerZ, r.x1, innerZ);
+      low(r.x0, r.z0, r.x0, r.z1); low(r.x1, r.z0, r.x1, r.z1);
+      tag(r.name, mid, 2.5, (r.z0 + r.z1) / 2, { size: 0.5 });
+      const cz = (r.z0 + r.z1) / 2;
+      if (r.kind === 'desks') {
+        // two pods of 4 (2 x 2 back to back)
+        [r.x0 + 2.3, r.x1 - 2.3].forEach(px => {
+          for (const dz of [-1.6, 1.6]) for (const dx of [-0.7, 0.7]) station({ x: px + dx, z: cz + dz * 0.5 + (dz > 0 ? 0.55 : -0.55), rotY: dz > 0 ? Math.PI : 0, screens: 2, top: deskTop, leg, chairM, base, charts, deskW: 1.3, sitter: Math.random() < 0.8 });
+        });
+        plant(r.x0 + 0.6, r.z0 + 0.6); plant(r.x1 - 0.6, r.z1 - 0.6);
+      } else if (r.kind === 'meet') {
+        add(rbox(4.6, 0.06, 1.4, 0.03), deskTop, (r.x0 + r.x1) / 2, 0.74, cz); add(box(0.1, 0.72, 1), leg, r.x0 + 1.9, 0.36, cz); add(box(0.1, 0.72, 1), leg, r.x1 - 1.9, 0.36, cz);
+        for (let i = 0; i < 5; i++) { const x = r.x0 + 2.2 + i * 0.9; chair(x, cz - 1.05, Math.PI, chairM, base); chair(x, cz + 1.05, 0, chairM, base);
+          if (i % 2 === 0) { const p = person({ state: 'sit' }); p.root.position.set(x, 0, cz - 1.05); } if (i % 3 === 1) { const p = person({ state: 'sit' }); p.root.position.set(x, 0, cz + 1.05); p.root.rotation.y = Math.PI; } }
+        const s = add(rbox(3.4, 1.4, 0.06, 0.03), screenMat(charts[1]), (r.x0 + r.x1) / 2, 1.3, r.z0 + 0.15);
+        tag('今日话题：止损放哪里？', (r.x0 + r.x1) / 2, 2.1, r.z0 + 0.3, { size: 0.32, bg: 'rgba(30,30,30,0.85)', fg: '#fff' });
+      } else if (r.kind === 'cafe') {
+        add(rbox(4, 0.95, 0.8, 0.05), mat(0xc79a68), r.x0 + 3, 0.475, r.z1 - 0.7); add(rbox(4.04, 0.05, 0.84, 0.02), mat(0xffffff), r.x0 + 3, 0.97, r.z1 - 0.7);
+        add(rbox(0.42, 0.42, 0.36, 0.04), mat(0xc8ccd0, { metalness: 1, roughness: 0.3 }), r.x0 + 1.6, 1.2, r.z1 - 0.7);
+        sofa(r.x1 - 1.6, r.z0 + 1.4, Math.PI / 2, mat(0x8fa58a)); sofa(r.x0 + 2.2, r.z0 + 1.0, 0, mat(0xd9c6a5));
+        add(new THREE.CylinderGeometry(0.5, 0.5, 0.05, 24), deskTop, r.x0 + 4.6, 0.72, cz); add(new THREE.CylinderGeometry(0.05, 0.05, 0.7, 8), leg, r.x0 + 4.6, 0.36, cz);
+        lounger(r.x1 - 1.6, r.z0 + 1.4, -Math.PI / 2); lounger(r.x0 + 2.0, r.z0 + 1.0, Math.PI);
+        talker(r.x0 + 4.0, cz + 0.4, 1.2); talker(r.x0 + 5.1, cz - 0.3, -2.2); talker(r.x0 + 2.2, r.z1 - 1.5, Math.PI);
+        tree(r.x0 + 0.7, r.z0 + 0.7, 0.6, 0x6f9a5f, 0x7a5c3e, mat(0xffffff));
+      } else if (r.kind === 'review') {
+        add(rbox(3.6, 1.5, 0.06, 0.02), mat(0xffffff, { roughness: 0.3 }), (r.x0 + r.x1) / 2, 1.35, r.z1 - 0.15);
+        const { t } = canvasTex(512, 210, (g) => { g.fillStyle = '#fff'; g.fillRect(0, 0, 512, 210); g.strokeStyle = '#2563eb'; g.lineWidth = 4; g.font = '600 30px -apple-system, "PingFang SC"'; g.fillStyle = '#1a1a1a';
+          g.fillText('今日复盘', 20, 42); g.font = '24px -apple-system, "PingFang SC"'; g.fillText('✓ 只做计划内的单', 20, 90); g.fillText('✗ 10:05 追单 → 规则 3', 20, 130); g.fillText('明天：开盘前 5 分钟不动', 20, 170); });
+        const wb = add(new THREE.PlaneGeometry(3.4, 1.4), new THREE.MeshBasicMaterial({ map: t }), (r.x0 + r.x1) / 2, 1.35, r.z1 - 0.19, { cast: false }); wb.rotation.y = Math.PI;
+        for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, x = (r.x0 + r.x1) / 2 + Math.cos(a) * 1.6, z = cz - 0.5 + Math.sin(a) * 1.1;
+          chair(x, z, -a - Math.PI / 2, mat(0xe7a33e), base); if (i % 2 === 0) { const p = person({ state: 'sit' }); p.root.position.set(x, 0, z); p.root.rotation.y = -a + Math.PI / 2; } }
+        add(new THREE.CylinderGeometry(0.7, 0.7, 0.05, 28), deskTop, (r.x0 + r.x1) / 2, 0.5, cz - 0.5);
+      }
+    });
+    // corridor walkers + outdoor
+    walker([[-12, 0], [12, 0], [12, 0.3], [-12, 0.3]], { pause: true });
+    walker([[10, -0.2], [-9, -0.2]], { speed: 0.9, pause: true });
+    walker([[-1, 0.4], [-1, 3.6], [0, 0.4]], { pause: true });
+    walker([[-28, 12.6], [28, 12.6]], { speed: 1.3 }); walker([[24, 13.2], [-26, 13.2]], { speed: 1.0 }); walker([[0, 28], [0, 11]], { speed: 1.1 });
+    for (let i = -26; i <= 26; i += 5.5) { tree(i, 16.5 + (i % 2), 1.3); tree(i + 2, -13 - ((i / 5) % 2), 1.2); }
+    for (let z = -10; z <= 10; z += 5) { tree(-17, z, 1.25); tree(17, z + 2, 1.2); }
+    [[-6, 12.3], [6, 12.3]].forEach(([x, z]) => { add(rbox(1.6, 0.1, 0.45, 0.03), mat(0xc79a68), x, 0.45, z); add(box(0.08, 0.45, 0.4), mat(0x555555), x - 0.6, 0.22, z); add(box(0.08, 0.45, 0.4), mat(0x555555), x + 0.6, 0.22, z); });
+    tag('Trading Desk 园区 · 1F', 0, 0.6, 10.4, { size: 0.55, bg: 'rgba(26,26,26,0.88)', fg: '#fff' });
+  } },
+
+// ----------------------------------------------------------------- B. Night trading floor
+{ key: 'night', tab: 'B · 夜盘交易大厅', title: '夜盘交易大厅', en: 'Night Trading Floor',
+  desc: '一个深色的交易大厅：一排排多屏工位，屏幕上是跳动的 K 线；正面一整面行情墙和跑马灯，上方挂着东京、伦敦、纽约三地时钟，亮灯表示该市场正在交易。角落是玻璃"作战室"，用来开盘前开会。',
+  why: ['最像真正的交易台，进来就进入状态', '三地时钟 + 盘中亮灯，直接提醒现在是哪个时段', '夜盘、亚盘的人也有一个"灯亮着"的地方'],
+  fit: ['行情墙只放公开信息和今日重要数据（FOMC、CPI），不放喊单', '作战室 = 开盘前 15 分钟的"计划会"', '工位数 = 当前在岗人数，空位暗着'],
+  view: 12.5, cam: [18, 15, 20], center: [0, 0, 0],
+  build() {
+    scene.background = new THREE.Color(0x0d1119); scene.fog = new THREE.Fog(0x0d1119, 40, 80);
+    scene.add(new THREE.HemisphereLight(0x5d7aa8, 0x10131a, 0.55));
+    const key = new THREE.DirectionalLight(0x9fb6e0, 0.9); key.position.set(-10, 20, 14); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+    Object.assign(key.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20 }); scene.add(key);
+    renderer.toneMappingExposure = 1.15;
+    const floorM = new THREE.MeshStandardMaterial({ map: tiled(tiles('#252b38', '#1c212c'), 22, 16), roughness: 0.55, metalness: 0.2 });
+    floorPlane(-11, -8, 11, 8, floorM);
+    const wallM = mat(0x1a1f2a, { roughness: 0.8 }), frame = mat(0x0a0c10, { metalness: 0.6 });
+    solidWall(-11, -8, 11, -8, 3.4, wallM); solidWall(-11, -8, -11, 8, 3.4, wallM);
+    const deskTop = mat(0x2a2f3a, { roughness: 0.4 }), leg = mat(0x50555f, { metalness: 0.7, roughness: 0.3 }), chairM = mat(0x15171c), base = mat(0x3b3f47, { metalness: 0.7 });
+    const charts = makeCharts(12, { bg: '#05070b', grid: '#121826', up: '#2fe08d', down: '#ff4d5e', line: '#ffb547', text: '#c8d6ea' });
+    // video wall + ticker
+    const wall = new THREE.Group(); scene.add(wall);
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) add(rbox(2.4, 1.32, 0.05, 0.01), screenMat(charts[(i + j * 6) % charts.length]), -6.25 + i * 2.5, 1.45 + j * 1.38, -7.86);
+    const tk = canvasTex(2048, 64, () => {}); const tickerText = '  NQ 21,384.25 ▲ 0.42%   ES 6,102.50 ▲ 0.18%   GC 2,651.3 ▼ 0.31%   CL 69.42 ▲ 1.05%   EURUSD 1.0512 ▼ 0.12%   BTC 104,220 ▲ 2.4%   YM 43,118 ▲ 0.22%   ';
+    const tickerMat = new THREE.MeshBasicMaterial({ map: tk.t }); add(box(15, 0.36, 0.04), tickerMat, 0, 0.5, -7.84, { cast: false });
+    let off = 0; onTick((t, dt) => { off = (off + dt * 160) % 1400; const g = tk.g; g.fillStyle = '#05070b'; g.fillRect(0, 0, 2048, 64); g.font = '700 40px ui-monospace, Menlo, monospace';
+      let x = -off; while (x < 2048) { tickerText.split('   ').forEach(seg => { if (!seg.trim()) return; g.fillStyle = seg.includes('▼') ? '#ff6b78' : '#47f0a0'; g.fillText(seg + '    ', x, 46); x += g.measureText(seg + '    ').width; }); } tk.t.needsUpdate = true; });
+    // world clocks with session lights
+    const cities = [['东京', 9, 0, 6], ['伦敦', 0, 8, 16.5], ['纽约', -5, 14.5, 21]];
+    cities.forEach(([name, tz, open, close], i) => {
+      const x = -4 + i * 4, cv = canvasTex(256, 256, () => {}); const face = add(new THREE.CircleGeometry(0.55, 40), new THREE.MeshBasicMaterial({ map: cv.t }), x, 3.15, -7.85, { cast: false });
+      const lamp = add(new THREE.SphereGeometry(0.09, 16, 12), glow(0x2fe08d, 0), x + 0.75, 3.15, -7.8, { cast: false });
+      onTick(() => { const d = new Date(), h = (d.getUTCHours() + tz + 24) % 24 + d.getUTCMinutes() / 60, g = cv.g; g.clearRect(0, 0, 256, 256);
+        g.fillStyle = '#0b0f16'; g.beginPath(); g.arc(128, 128, 124, 0, 7); g.fill(); g.strokeStyle = '#3a4456'; g.lineWidth = 6; g.stroke();
+        const hand = (a, len, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(128, 128); g.lineTo(128 + Math.sin(a) * len, 128 - Math.cos(a) * len); g.stroke(); };
+        hand((h % 12) / 12 * Math.PI * 2, 60, 10, '#e8eef7'); hand(d.getUTCMinutes() / 60 * Math.PI * 2, 92, 6, '#e8eef7');
+        g.fillStyle = '#9fb0c8'; g.font = '600 34px -apple-system, "PingFang SC"'; g.textAlign = 'center'; g.fillText(name, 128, 210); cv.t.needsUpdate = true;
+        const on = h >= open && h < close; lamp.material.emissive.setHex(on ? 0x2fe08d : 0x5a2a2f); lamp.material.emissiveIntensity = on ? 2.2 : 0.8; });
+    });
+    // rows of 4-screen stations facing the wall
+    for (let row = 0; row < 3; row++) for (let i = 0; i < 6; i++) {
+      const x = -6.6 + i * 2.15, z = -3.4 + row * 2.4, on = Math.random() < 0.72;
+      station({ x, z, rotY: 0, screens: on ? 4 : 3, deskW: 1.9, top: deskTop, leg, chairM, base, charts: on ? charts : [{ tex: null }], sitter: on, headset: Math.random() < 0.4 });
+      const pl = new THREE.PointLight(0x5f8cff, on ? 1.6 : 0, 2.4, 1.8); pl.position.set(x, 1.3, z + 0.1); scene.add(pl);
+    }
+    // war room (glass) on the right
+    floorPlane(5.5, 1.5, 11, 8, mat(0x1e2430, { roughness: 0.6 }), 0.004);
+    glassWall(5.5, 1.5, 11, 1.5, 2.6, frame, 0x8fb4ff); glassWall(5.5, 1.5, 5.5, 5.5, 2.6, frame, 0x8fb4ff); glassWall(5.5, 6.7, 5.5, 8, 2.6, frame, 0x8fb4ff);
+    add(rbox(3.4, 0.06, 1.3, 0.03), mat(0x30384a), 8.3, 0.74, 4.8); add(box(0.08, 0.72, 1), leg, 7, 0.36, 4.8); add(box(0.08, 0.72, 1), leg, 9.6, 0.36, 4.8);
+    for (let i = 0; i < 3; i++) { const x = 7.2 + i * 1.1; chair(x, 3.9, Math.PI, chairM, base); chair(x, 5.7, 0, chairM, base); const p = person({ state: 'sit' }); p.root.position.set(x, 0, i % 2 ? 3.9 : 5.7); p.root.rotation.y = i % 2 ? 0 : Math.PI; }
+    const plan = canvasTex(512, 256, g => { g.fillStyle = '#0b1220'; g.fillRect(0, 0, 512, 256); g.fillStyle = '#ffb547'; g.font = '700 38px -apple-system, "PingFang SC"'; g.fillText('今日 14:00 FOMC', 24, 60);
+      g.fillStyle = '#c8d6ea'; g.font = '28px -apple-system, "PingFang SC"'; g.fillText('13:45 起不开新仓', 24, 120); g.fillText('最多 3 单 · 亏 2R 收工', 24, 170); g.fillText('计划内的单才算数', 24, 220); });
+    const pm = add(new THREE.PlaneGeometry(2.6, 1.3), new THREE.MeshBasicMaterial({ map: plan.t }), 10.85, 1.5, 4.8, { cast: false }); pm.rotation.y = -Math.PI / 2;
+    tag('作战室 · 开盘前计划会', 8.3, 3.2, 4.8, { size: 0.42, bg: 'rgba(20,26,38,0.9)', fg: '#e8eef7' });
+    tag('行情墙 · 只放公开数据', 0, 4.4, -7.4, { size: 0.42, bg: 'rgba(20,26,38,0.9)', fg: '#e8eef7' });
+    // server racks + walkers
+    for (let i = 0; i < 4; i++) { add(rbox(0.7, 2, 0.8, 0.02), mat(0x0e1117, { metalness: 0.5 }), -10.4, 1, 1.5 + i * 0.85); for (let k = 0; k < 8; k++) add(box(0.02, 0.03, 0.5), glow(k % 3 ? 0x2fe08d : 0x4f8dff, 2), -10.04, 0.3 + k * 0.2, 1.5 + i * 0.85, { cast: false }); }
+    walker([[-8, 5.5], [4, 5.5], [4, 6.6], [-8, 6.6]], { pause: true, speed: 0.9 }); walker([[4.6, -6.5], [4.6, 6.5]], { pause: true });
+    plant(-10.4, -7.4, 0, 1.2); plant(4.8, 7.4, 0, 1.2);
+  } },
+
+// ----------------------------------------------------------------- C. Skyline penthouse
+{ key: 'loft', tab: 'C · 天际线顶层', title: '天际线顶层', en: 'Skyline Penthouse',
+  desc: '一栋高楼的顶层，两面落地窗，窗外是整座城市。靠窗是一排站立式工位，中间是吧台和休闲沙发区，外面还有一个带绿植的露台。右上角可以切换白天和夜晚，夜里城市的灯会一盏盏亮起来。',
+  why: ['给人"做成了"的感觉，是一个想去的地方', '视野开阔，适合做完计划后安静盯盘', '昼夜切换可以对应你所在时区的交易时段'],
+  fit: ['作为"精英层"或 streak 达标后解锁的房间', '露台 = 茶水间语音（休息时去聊）', '城市灯光数 = 当前在岗人数（可做成彩蛋）'],
+  view: 12, cam: [19, 16, 19], center: [0, 6, 0], extra: [['白天', 'day'], ['夜晚', 'night']],
+  build(mode = 'day') {
+    const night = mode === 'night';
+    scene.background = new THREE.Color(night ? 0x141a2e : 0xf2c9a0);
+    scene.fog = new THREE.Fog(night ? 0x141a2e : 0xf2c9a0, 30, 70);
+    scene.add(new THREE.HemisphereLight(night ? 0x5566aa : 0xfff0dd, night ? 0x10131f : 0xc89a7a, night ? 0.18 : 0.9));
+    const sun = new THREE.DirectionalLight(night ? 0x8fa2d8 : 0xffc58a, night ? 0.25 : 2.6); sun.position.set(-20, 14, -6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20 }); scene.add(sun);
+    renderer.toneMappingExposure = night ? 1.0 : 1.0;
+    if (night) scene.environment = null; // no studio reflections at night: lamps light the room
+    const Y = 6; // penthouse floor height
+    // city below
+    const winTex = (lit) => tiled((g, w, h) => { g.fillStyle = night ? '#1b2234' : '#b7a99a'; g.fillRect(0, 0, w, h); for (let y = 8; y < h; y += 32) for (let x = 8; x < w; x += 32) { g.fillStyle = night ? (Math.random() < lit ? '#ffd27a' : '#2a3247') : (Math.random() < 0.5 ? '#c9d6e0' : '#9fb3c4'); g.fillRect(x, y, 18, 20); } }, 1, 3);
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    for (let i = 0; i < 70; i++) { const ang = Math.random() * Math.PI * 2, r = rnd(13, 34), x = Math.cos(ang) * r, z = Math.sin(ang) * r, h = rnd(3, 13), w = rnd(1.5, 3.5);
+      const t = winTex(0.45); t.repeat.set(Math.max(1, w / 1.5), h / 1.5); add(box(w, h, w), new THREE.MeshStandardMaterial({ map: t, roughness: 0.7, emissive: night ? 0xffffff : 0, emissiveMap: night ? t : null, emissiveIntensity: night ? 0.6 : 0 }), x, h / 2 - 2, z, { cast: false }); }
+    floorPlane(-60, -60, 60, 60, mat(night ? 0x0f1422 : 0xa99b8b, { roughness: 1 }), -2);
+    // tower body
+    add(box(18, Y + 2, 13), mat(night ? 0x2a3142 : 0xd9d2c8, { roughness: 0.6 }), 0, Y / 2 - 1.05, 0, { cast: false });
+    const wood = new THREE.MeshStandardMaterial({ map: tiled(plank('#b98a5e', '#b0825a'), 7, 5), roughness: 0.5 });
+    floorPlane(-9, -6.5, 9, 6.5, wood, Y);
+    if (night) for (const [x, z] of [[-6, -4.4], [-1, -4.4], [4, -4.4], [-6.8, 1], [-2.6, 3.6]]) { const l = new THREE.PointLight(0xffcf94, 4, 6, 1.6); l.position.set(x, Y + 2.4, z); scene.add(l); }
+    floorPlane(4, 2, 9, 6.5, mat(0xc9c4ba, { roughness: 0.9 }), Y + 0.01); // terrace deck
+    const frame = mat(0x22252b, { metalness: 0.6 });
+    glassWall(-9, -6.5, 9, -6.5, 3, frame, 0xcfe6ff, Y); glassWall(-9, -6.5, -9, 6.5, 3, frame, 0xcfe6ff, Y);
+    solidWall(4, 2, 9, 2, 0.05, frame, Y); glassWall(4, 2, 4, 6.5, 1.1, frame, 0xffffff, Y); glassWall(4, 6.5, 9, 6.5, 1.1, frame, 0xffffff, Y); glassWall(9, 2, 9, 6.5, 1.1, frame, 0xffffff, Y);
+    const g = new THREE.Group(); g.position.y = Y; scene.add(g);
+    const deskTop = mat(0x2b2b2b, { roughness: 0.35 }), leg = mat(0x9aa0a6, { metalness: 0.8, roughness: 0.3 }), chairM = mat(0xe8e2d6), base = mat(0x777777, { metalness: 0.7 });
+    const charts = makeCharts(6, { bg: '#0d1117', grid: '#1c2330', up: '#3ad29f', down: '#ff6b6b', line: '#ffd166', text: '#e6edf3' });
+    for (let i = 0; i < 7; i++) station({ x: -7.5 + i * 1.8, z: -5.4, rotY: Math.PI, screens: i % 3 === 0 ? 3 : 2, deskW: 1.5, top: deskTop, leg, chairM, base, charts, parent: g, sitter: i !== 2 && i !== 5, lamp: glow(0xffd9a0, night ? 2 : 0.4) });
+    for (let i = 0; i < 4; i++) station({ x: -7.9, z: -2.6 + i * 1.8, rotY: Math.PI / 2, screens: 2, deskW: 1.5, top: deskTop, leg, chairM, base, charts, parent: g, sitter: i % 2 === 0 });
+    // bar
+    add(rbox(4.2, 1.05, 0.8, 0.05), mat(0x3a2b22, { roughness: 0.4 }), 1, 0.52, 0.4, { parent: g }); add(rbox(4.3, 0.06, 0.9, 0.02), mat(0xf2efe8, { roughness: 0.2 }), 1, 1.07, 0.4, { parent: g });
+    for (let i = 0; i < 4; i++) { add(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 20), mat(0x1a1a1a), -0.4 + i * 0.95, 0.75, 1.2, { parent: g }); add(new THREE.CylinderGeometry(0.03, 0.03, 0.75, 8), leg, -0.4 + i * 0.95, 0.37, 1.2, { parent: g }); }
+    const pa = person({ state: 'talk', parent: g }); pa.root.position.set(0.5, 0, -0.3); const pb = person({ state: 'talk', parent: g }); pb.root.position.set(1.4, 0, 1.25); pb.root.rotation.y = Math.PI;
+    for (let i = 0; i < 9; i++) add(new THREE.CylinderGeometry(0.05, 0.05, 0.3, 10), glow([0xffb347, 0x9fe0ff, 0xff7a9a][i % 3], night ? 1.4 : 0.3), -0.6 + i * 0.4, 1.26, 0.05, { parent: g, cast: false });
+    for (let i = 0; i < 3; i++) { const l = new THREE.PointLight(0xffd6a0, night ? 3 : 0.5, 4, 1.5); l.position.set(-0.4 + i * 1.4, 2.5, 0.4); g.add(l); add(new THREE.SphereGeometry(0.14, 16, 12), glow(0xffe0b0, night ? 2.5 : 0.6), -0.4 + i * 1.4, 2.6, 0.4, { parent: g, cast: false }); }
+    // lounge
+    add(rbox(3.6, 0.02, 2.6, 0.01), mat(0xd8cfc0, { roughness: 1 }), -2.6, 0.01, 3.6, { parent: g, cast: false });
+    sofa(-2.6, 4.6, Math.PI, mat(0x2f4a5c), 2.4, g); sofa(-4.3, 3.4, -Math.PI / 2, mat(0x2f4a5c), 1.6, g);
+    add(rbox(1.2, 0.35, 0.7, 0.05), mat(0x3a2b22), -2.6, 0.2, 3.4, { parent: g });
+    const l1 = person({ state: 'lounge', parent: g }); l1.root.position.set(-2.2, 0, 4.6); const l2 = person({ state: 'lounge', parent: g }); l2.root.position.set(-4.3, 0, 3.2); l2.root.rotation.y = Math.PI / 2;
+    // terrace plants + people
+    tree(4.6, 2.6, 0.7, 0x5f8f5a, 0x6b4e33, mat(0xf2f0ea), g); tree(8.4, 6.0, 0.75, 0x5f8f5a, 0x6b4e33, mat(0xf2f0ea), g);
+    sofa(6.5, 5.6, Math.PI, mat(0xe9e1d2), 2, g); const tl = person({ state: 'lounge', parent: g }); tl.root.position.set(6.3, 0, 5.6);
+    walker([[5, 3.2], [7.8, 3.2], [7.8, 4.6]], { pause: true, speed: 0.6, parent: g });
+    walker([[2.5, -3], [-5, -3], [-5, -1.5], [2.5, -1.5]], { pause: true, speed: 0.8, parent: g });
+    tag('露台 · 休息语音', 6.5, Y + 2.2, 4.3, { size: 0.42 }); tag('吧台', 1, Y + 2.9, 0.4, { size: 0.42 }); tag('Penthouse · 38F', -2, Y + 3.6, -6.4, { size: 0.5, bg: 'rgba(26,26,26,0.85)', fg: '#fff' });
+  } },
+
+// ----------------------------------------------------------------- D. Funded Tower
+{ key: 'tower', tab: 'D · 晋级大楼', title: '晋级大楼', en: 'The Funded Tower',
+  desc: '一栋剖开的三层楼：1F 考核区（人最多、工位紧凑）、2F 资金账户区（双屏、更宽敞）、3F 精英层（独立角落、休息区、streak 奖杯墙）。中间有电梯上下运行。你的楼层由连续守规则的天数决定，不看盈亏。',
+  why: ['把"守纪律"变成看得见的晋升：天数够了就上楼', '呼应 prop 的考核 → 资金账户路径，trader 一看就懂', '高楼层是目标，低楼层热闹，有人气也有动力'],
+  fit: ['楼层 = streak 档位（例：0–4 天 1F，5–19 天 2F，20+ 天 3F）', '断了 streak 回到 1F，但历史最佳留在奖杯墙', '电梯 = 换层动画；只看 streak，不看 P&L'],
+  view: 13.5, cam: [21, 11, 23], center: [0, 5.2, 0],
+  build() {
+    scene.background = new THREE.Color(0xf3ede4);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xd8ccbb, 0.95));
+    const sun = new THREE.DirectionalLight(0xfff0dc, 2.3); sun.position.set(-12, 30, 18); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22 }); scene.add(sun);
+    renderer.toneMappingExposure = 1.05;
+    floorPlane(-40, -40, 40, 40, mat(0xe4dccf, { roughness: 1 }), -0.4);
+    // Exploded view: the three floors float apart so all three can be seen at once.
+    const W = 16, D = 10, FH = 4.6, WALL = 2.6, slab = mat(0xf7f4ee), edge = mat(0xff6719, { roughness: 0.5 });
+    const floors = [
+      { y: 0, name: '1F 考核区 · streak 0–4 天', floorC: ['#e8e2d6', '#e1dbcf'], desk: 0xf4f1ea, screens: 1, n: [6, 3], chairC: 0x9aa0a6 },
+      { y: FH, name: '2F 资金账户区 · 5–19 天', floorC: ['#d7b48a', '#cfac83'], desk: 0xe9e3d7, screens: 2, n: [4, 2], chairC: 0x3c3f44 },
+      { y: FH * 2, name: '3F 精英层 · 20 天以上', floorC: ['#3b3f47', '#363a42'], desk: 0x2b2b2b, screens: 3, n: [2, 1], chairC: 0xff6719 },
+    ];
+    const leg = mat(0xb9bec4, { metalness: 0.7, roughness: 0.3 }), base = mat(0x777777, { metalness: 0.7 });
+    const charts = makeCharts(8, { bg: '#0f1720', grid: '#1e2a36', up: '#3ccf91', down: '#f0645a', line: '#ff8a3d', text: '#d7e3ef' });
+    floors.forEach((f, fi) => {
+      const g = new THREE.Group(); g.position.y = f.y; scene.add(g);
+      add(box(W, 0.25, D), slab, 0, -0.125, 0, { parent: g });
+      add(box(W + 0.02, 0.08, 0.06), edge, 0, -0.04, D / 2, { parent: g, cast: false }); add(box(0.06, 0.08, D), edge, W / 2, -0.04, 0, { parent: g, cast: false });
+      const fm = new THREE.MeshStandardMaterial({ map: tiled(fi === 1 ? plank(...f.floorC) : carpet(...f.floorC), 6, 4), roughness: fi === 2 ? 0.4 : 0.8 });
+      const fl = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.2, D - 0.2), fm); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.006; fl.receiveShadow = true; g.add(fl);
+      // back + left walls (cutaway on front/right)
+      add(box(W, WALL, 0.15), mat(fi === 2 ? 0x2a2d33 : 0xfaf8f3), 0, WALL / 2, -D / 2, { parent: g });
+      add(box(0.15, WALL, D), mat(fi === 2 ? 0x2a2d33 : 0xfaf8f3), -W / 2, WALL / 2, 0, { parent: g });
+      // elevator shaft at back-left
+      add(box(1.8, FH, 1.8), glassMat(0xffd3b8, 0.22), -W / 2 + 1.2, FH / 2 - 0.1, -D / 2 + 1.2, { parent: g, cast: false });
+      const sign = label(f.name, { size: 0.55, bg: fi === 2 ? 'rgba(255,103,25,0.95)' : 'rgba(26,26,26,0.88)', fg: '#fff' }); sign.position.set(W / 2 - 2.6, 1.7, D / 2 - 0.3); g.add(sign);
+      const top = mat(f.desk), chairM = mat(f.chairC);
+      if (fi === 0) {
+        for (let r = 0; r < f.n[1]; r++) for (let i = 0; i < f.n[0]; i++) station({ x: -3.6 + i * 1.55, z: -2.6 + r * 2.1, rotY: Math.PI, screens: 1, deskW: 1.1, top, leg, chairM, base, charts, parent: g, sitter: Math.random() < 0.85 });
+        walker([[-5, 3.8], [7, 3.8]], { pause: true, parent: g });
+      } else if (fi === 1) {
+        for (let r = 0; r < f.n[1]; r++) for (let i = 0; i < f.n[0]; i++) station({ x: -3 + i * 2.4, z: -2.4 + r * 2.8, rotY: Math.PI, screens: 2, deskW: 1.6, top, leg, chairM, base, charts, parent: g, sitter: Math.random() < 0.75 });
+        tree(6.6, 3.6, 0.55, 0x5f8f5a, 0x6b4e33, mat(0xffffff), g);
+        sofa(5.5, -3.6, 0, mat(0x8fa58a), 1.8, g);
+      } else {
+        // corner offices with low glass, a lounge and a trophy wall
+        [[-2.5, -2.4], [3.2, -2.4]].forEach(([x, z]) => { station({ x, z, rotY: Math.PI, screens: 3, deskW: 2, top, leg, chairM, base, charts, parent: g, lamp: glow(0xffd9a0, 1.2) }); });
+        sofa(1, 3, Math.PI, mat(0xe9e1d2), 2.2, g); const lp = person({ state: 'lounge', parent: g }); lp.root.position.set(1.3, 0, 3);
+        for (let i = 0; i < 5; i++) { add(new THREE.CylinderGeometry(0.09, 0.12, 0.08, 16), mat(0x8a6a2f, { metalness: 0.9, roughness: 0.3 }), -5.6 + i * 0.6, 1.3, -D / 2 + 0.25, { parent: g });
+          add(new THREE.CylinderGeometry(0.14, 0.06, 0.25, 16), mat(0xe2b13c, { metalness: 1, roughness: 0.25 }), -5.6 + i * 0.6, 1.47, -D / 2 + 0.25, { parent: g }); }
+        const wall = label('🏆 最长 streak：Mia 41 · Alex 33 · Leo 27', { size: 0.34, bg: 'rgba(255,255,255,0.92)' }); wall.position.set(-4.4, 2.0, -D / 2 + 0.3); g.add(wall);
+        walker([[-1, 1.5], [5, 1.5]], { pause: true, speed: 0.6, parent: g });
+      }
+    });
+    // elevator cab moving between floors
+    const cab = add(rbox(1.5, 2.2, 1.5, 0.05), mat(0xff6719, { roughness: 0.4 }), -W / 2 + 1.2, 1.1, -D / 2 + 1.2);
+    const rider = person({}); rider.root.position.set(-W / 2 + 1.2, 0, -D / 2 + 1.2);
+    onTick(t => { const y = (Math.sin(t * 0.35) * 0.5 + 0.5) * FH * 2; cab.position.y = y + 1.1; rider.root.position.y = y + 0.05; });
+    tag('Trading Desk 大楼', -2, FH * 2 + 3.4, -D / 2, { size: 0.7, bg: 'rgba(255,103,25,0.95)', fg: '#fff' });
+    tag('↑ 连续守规则，楼层越高', W / 2 + 0.6, FH * 1.5 + 0.2, D / 2 - 1, { size: 0.42 });
+    for (let i = -18; i <= 18; i += 6) { tree(i, 9, 1.2); tree(i + 3, -9, 1.1); }
+  } },
+
+// ----------------------------------------------------------------- E. Quiet library
+{ key: 'library', tab: 'E · 安静书房', title: '安静书房', en: 'The Quiet Study · 雨夜',
+  desc: '一间温暖的老式书房：高书架、长木桌、绿色台灯，窗外在下雨，角落里壁炉在烧。每个座位只有一台笔记本。没有行情墙，没有喧闹，大家只是安静地在各自的计划里。',
+  why: ['降噪：最适合"少做、守规则"的心态', '接近 FocusTown 那种安静陪伴，女性和新手更容易接受', '一个让人愿意多待、不想乱下单的地方'],
+  fit: ['默认 Wired in（专注模式），聊天在隔壁小间', '下雨、壁炉是环境音的入口（可开关）', '适合作为"复盘 / 写计划"的房间'],
+  view: 10.5, cam: [16, 14, 17], center: [0, 0, 0],
+  build() {
+    scene.background = new THREE.Color(0x15120f);
+    scene.add(new THREE.HemisphereLight(0x6a5a48, 0x1a140f, 0.45));
+    const moon = new THREE.DirectionalLight(0x7d93b8, 0.7); moon.position.set(-14, 18, -10); moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048);
+    Object.assign(moon.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16 }); scene.add(moon);
+    renderer.toneMappingExposure = 1.25;
+    const wood = new THREE.MeshStandardMaterial({ map: tiled(plank('#6b4a32', '#634430'), 8, 6), roughness: 0.55 });
+    floorPlane(-9, -7, 9, 7, wood);
+    add(rbox(7, 0.01, 4.5, 0.01), new THREE.MeshStandardMaterial({ map: tiled(carpet('#7a2f2a', '#702b27'), 3, 2), roughness: 1 }), 0, 0.008, 0.5, { cast: false });
+    const wallM = mat(0x3b2e24, { roughness: 0.9 });
+    solidWall(-9, -7, 9, -7, 3.4, wallM); solidWall(-9, -7, -9, 7, 3.4, wallM);
+    // windows with rain on the back wall
+    for (let i = 0; i < 3; i++) { const x = -5 + i * 5; add(box(2, 2, 0.05), glassMat(0x6f87a8, 0.55), x, 1.9, -6.9, { cast: false }); add(box(2.2, 0.08, 0.2), mat(0x2a1f17), x, 0.88, -6.85); add(box(0.08, 2, 0.06), mat(0x2a1f17), x, 1.9, -6.86); }
+    const drops = new THREE.BufferGeometry(), N = 600, pos = new Float32Array(N * 3); for (let i = 0; i < N; i++) { pos[i * 3] = -14 + Math.random() * 28; pos[i * 3 + 1] = Math.random() * 6; pos[i * 3 + 2] = -7.6 - Math.random() * 3; }
+    drops.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    scene.add(new THREE.Points(drops, new THREE.PointsMaterial({ color: 0x9fb4d6, size: 0.05, transparent: true, opacity: 0.7 })));
+    onTick((t, dt) => { for (let i = 0; i < N; i++) { pos[i * 3 + 1] -= dt * 6; if (pos[i * 3 + 1] < 0) pos[i * 3 + 1] = 6; } drops.attributes.position.needsUpdate = true; });
+    // bookshelves along the left wall and back corners
+    const spine = [0x8a3b2f, 0x2f4a5c, 0x4a5d3a, 0xb08a4f, 0x5a3b52, 0x2a2a2a, 0xa65f3a, 0x3c5a66];
+    function shelf(x, z, rotY, w = 2.4) {
+      const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY; scene.add(g);
+      add(box(w, 3, 0.45), mat(0x4a3424), 0, 1.5, 0, { parent: g });
+      for (let r = 0; r < 5; r++) { let bx = -w / 2 + 0.1; while (bx < w / 2 - 0.15) { const bw = 0.05 + Math.random() * 0.06, bh = 0.32 + Math.random() * 0.14;
+        add(box(bw, bh, 0.3), mat(pick(spine), { roughness: 0.8 }), bx + bw / 2, 0.25 + r * 0.56 + bh / 2, 0.1, { parent: g, cast: false }); bx += bw + 0.008; } }
+    }
+    for (let i = 0; i < 5; i++) shelf(-8.7, -5.2 + i * 2.5, Math.PI / 2);
+    shelf(7.4, -6.7, 0); shelf(4.9, -6.7, 0);
+    // long reading tables with green lamps and laptops
+    const top = mat(0x5a3d28, { roughness: 0.45 }), leg = mat(0x3a281b), chairM = mat(0x4a2f22), base = mat(0x2a1f17);
+    const charts = makeCharts(4, { bg: '#10141a', grid: '#1c2330', up: '#5fd39a', down: '#e07a6a', line: '#e6c27a', text: '#e6edf3' });
+    const green = new THREE.MeshStandardMaterial({ color: 0x1f5a3a, emissive: 0x2f7a4f, emissiveIntensity: 0.5, roughness: 0.3, side: THREE.DoubleSide });
+    [-3.3, 1.7].forEach((z, ti) => {
+      add(rbox(7, 0.08, 1.3, 0.03), top, 0, 0.76, z); [-3.2, 3.2].forEach(x => add(box(0.12, 0.72, 1.1), leg, x, 0.36, z));
+      for (let i = 0; i < 4; i++) for (const side of [-1, 1]) {
+        const x = -2.4 + i * 1.6, sz = z + side * 0.95, seated = Math.random() < 0.6;
+        chair(x, sz, side < 0 ? Math.PI : 0, chairM, base);
+        // laptop
+        const lg = new THREE.Group(); lg.position.set(x, 0.8, z + side * 0.25); lg.rotation.y = side < 0 ? 0 : Math.PI; scene.add(lg);
+        add(rbox(0.36, 0.015, 0.25, 0.005), mat(0x9aa0a6, { metalness: 0.8 }), 0, 0, 0, { parent: lg });
+        const sc = add(rbox(0.36, 0.24, 0.012, 0.005), screenMat(charts[(i + ti) % 4]), 0, 0.12, -0.12, { parent: lg }); sc.rotation.x = -0.25; sc.rotation.y = Math.PI;
+        if (seated) { const p = person({ state: 'sit' }); p.root.position.set(x, 0, sz); p.root.rotation.y = side < 0 ? 0 : Math.PI; }
+      }
+      for (let i = 0; i < 3; i++) { const x = -1.6 + i * 1.6; add(new THREE.CylinderGeometry(0.01, 0.01, 0.4, 6), mat(0xb08a4f, { metalness: 1 }), x, 1.0, z);
+        const shade = add(new THREE.CylinderGeometry(0.06, 0.16, 0.12, 16, 1, true), green, x, 1.22, z); const l = new THREE.PointLight(0xffd9a0, 2.4, 3.2, 1.6); l.position.set(x, 1.1, z); scene.add(l); }
+    });
+    // fireplace with flicker
+    add(box(2.4, 1.6, 0.6), mat(0x5c5047, { roughness: 1 }), 6, 0.8, -6.6); add(box(1.4, 0.8, 0.3), mat(0x120c08), 6, 0.55, -6.35, { cast: false });
+    const fire = add(new THREE.ConeGeometry(0.35, 0.6, 12), glow(0xff8a3d, 2), 6, 0.45, -6.3, { cast: false });
+    const fl = new THREE.PointLight(0xff8a3d, 6, 7, 1.6); fl.position.set(6, 0.8, -5.8); scene.add(fl);
+    onTick(t => { const k = 0.8 + Math.sin(t * 13) * 0.1 + Math.sin(t * 7.3) * 0.12; fl.intensity = 6 * k; fire.scale.set(1, k, 1); });
+    // armchairs by the fire + a cat
+    sofa(4.6, -4.4, 0.6, mat(0x7a2f2a), 1, null); sofa(7.4, -4.4, -0.6, mat(0x2f4a5c), 1, null);
+    lounger(4.6, -4.4, 0.6 + Math.PI);
+    const cat = new THREE.Group(); scene.add(cat); cat.position.set(6, 0, -5.3);
+    add(new THREE.SphereGeometry(0.22, 16, 12), mat(0xe39a4b), 0, 0.18, 0, { parent: cat }).scale.set(1.4, 0.8, 1); add(new THREE.SphereGeometry(0.13, 16, 12), mat(0xe39a4b), 0.3, 0.25, 0, { parent: cat });
+    // a quiet side room for talking
+    glassWall(4, 2.2, 9, 2.2, 2.4, mat(0x2a1f17), 0xffe7c2); glassWall(4, 2.2, 4, 7, 2.4, mat(0x2a1f17), 0xffe7c2);
+    talker(6, 4.2, -0.6); talker(6.9, 4.8, 2.4); sofa(7.6, 5.8, Math.PI, mat(0x4a5d3a), 1.6);
+    tag('小声聊天间', 6.5, 2.9, 4.6, { size: 0.4 }); tag('安静区 · 默认专注', -0.5, 2.6, -0.8, { size: 0.45, bg: 'rgba(40,30,22,0.9)', fg: '#f3e6d3' });
+    plant(-6.5, 5.5, 0, 1.4); plant(2.8, 6.3, 0, 1.2);
+    walker([[-6, 5], [-6, -4.6], [-6.4, -4.6]], { pause: true, speed: 0.5 });
+  } },
+];
+
+// ======================================================================= UI + loop
+const $ = s => document.querySelector(s);
+let current = CONCEPTS[0], mode;
+function load(c, m) {
+  current = c; mode = m ?? c.extra?.[0]?.[1];
+  if (scene) scene.traverse(o => { o.geometry?.dispose(); [].concat(o.material ?? []).forEach(mm => { mm.map?.dispose?.(); mm.emissiveMap?.dispose?.(); mm.dispose(); }); });
+  scene = new THREE.Scene(); scene.environment = envTex; updaters = [];
+  VIEW = c.view; c.build(mode);
+  const ctr = new THREE.Vector3(...c.center); controls.target.copy(ctr); camera.position.copy(ctr).add(new THREE.Vector3(...c.cam)); camera.zoom = 1; resize(); controls.update();
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === c.key));
+  $('#info h1').textContent = c.title; $('#info .en').textContent = c.en; $('#info .desc').textContent = c.desc;
+  $('#info .why').innerHTML = c.why.map(x => `<li>${x}</li>`).join(''); $('#info .fit').innerHTML = c.fit.map(x => `<li>${x}</li>`).join('');
+  $('#extra').innerHTML = ''; (c.extra ?? []).forEach(([txt, v]) => { const b = document.createElement('button'); b.textContent = txt; b.setAttribute('aria-pressed', v === mode); b.onclick = () => load(c, v); $('#extra').append(b); });
+  history.replaceState(null, '', '#' + c.key + (mode && mode !== c.extra?.[0]?.[1] ? '-' + mode : ''));
+}
+CONCEPTS.forEach(c => { const b = document.createElement('button'); b.textContent = c.tab; b.dataset.k = c.key; b.onclick = () => load(c); $('#tabs').append(b); });
+const [hk, hm] = location.hash.slice(1).split('-');
+load(CONCEPTS.find(c => c.key === hk) ?? CONCEPTS[0], hm);
+window.__ready = true;
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime; updaters.forEach(f => f(t, dt)); controls.update(); renderer.render(scene, camera); });
+</script>
+</body>
+</html>
