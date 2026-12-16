@@ -23,11 +23,11 @@ Each edition covers the **24 hours up to the 6:00 AM ET cutoff**: the window is 
 | Time ET (Edmonton) | Who | What |
 |---|---|---|
 | **4:30 AM** (3:30) | Site (pg_cron) | Recompute every source weight (votes, holds-up rate, affiliate ties). |
-| About **5:15 AM** (4:15) | FT-sources, FT-community | Read `GET /api/bot/registry`, sweep the active sources (highest weight first) and post every collected item as status `new` with its `source_id` (`POST /api/bot/items`). Cutoff is **6:00 AM ET**; the window is the previous 24 hours. |
+| About **5:15 AM** (4:15) | FT-sources, FT-community | Read `GET /api/bot/registry`, sweep the active sources (FT-sources follows the rotation in `SCORING.md`) and post every collected item as status `new` with its `source_id` (`POST /api/bot/items`), plus `engagement` on X, Reddit and YouTube items. Target for each bot: 20+ items a day across 10+ firms. Cutoff is **6:00 AM ET**; the window is the previous 24 hours. |
 | From **6:05 AM** (5:05), done by **6:45 AM** (5:45) | FT-PM | Fact-check against the firm's own page (`verified`), optionally adjust impact (±0.2, with a reason) and mark up to **10 items** `picked`, one per firm. To fill 10, check **at least 12–15 items** a day from **10+ different firms** (from Dec 15, 2026). Once a day: review reader suggestions and pending sources. |
 | **6:50 AM** (5:50), due by **7:15 AM** (6:15) | FT-editor | Read `GET /api/bot/ranking`, then post the Top 10 by score (`top: true`, up to 10 sections) for today's New York date as status `draft` (`POST /api/bot/editions`). If the picks differ from the ranking, send `override_reason`. |
 | **7:45 AM** (6:45) | Auto-review (local FT-team, for pomo651) | Publishes the draft if it passes every check in `site/BOT_API.md` (check 7, "picks match the ranking", is a warning only for now); otherwise holds it and emails pomo651. Bots never publish. Saves the day's ranking with the edition. |
-| **8:00 AM** (7:00) | FT-video | Build the daily Short from the published edition. For now pomo651 approves and uploads it by hand. |
+| **8:00 AM** (7:00) | FT-video | Build the daily Short from the published edition: from Dec 16, 2026 a Top 5 in option 1 (方案 1), from the edition's first 5 sections. For now pomo651 approves and uploads it by hand. |
 
 The ET times are the schedule; the bracketed Edmonton times are for pomo651's convenience.
 

@@ -8,14 +8,14 @@ Every FT-grok step now runs on its own schedule, **7 days a week, weekends and h
 
 | ET (Edmonton) | Bot | What it writes to the DB | Endpoint, status |
 |---|---|---|---|
-| ~5:15–6:00 AM (4:15–5:00) | FT-sources | Official-source items for the 24h up to 6:00 AM ET, plus any new sources | `POST /api/bot/items` `new`, `POST /api/bot/sources` |
-| ~5:15–6:00 AM (4:15–5:00) | FT-community | Community items (X, Reddit, YouTube, review sites) for the same window | `POST /api/bot/items` `new` |
-| ~6:05–6:45 AM (5:05–5:45) | FT-PM | About 3 fact-checked picks (re-sends the same `url` with `picked`), and duds as `rejected` | `POST /api/bot/items` `picked` / `rejected` |
-| by 7:15 AM (6:15) | FT-editor | Today's edition, `edition_date` = New York date; every section cites a picked `url` | `POST /api/bot/editions` (always `draft`) |
+| ~5:15–6:00 AM (4:15–5:00) | FT-sources | First `GET /api/bot/registry`, then sweep the 600+ sources on the rotation in `SCORING.md`. Official-source items for the 24h up to 6:00 AM ET, each with `source_id`, plus `engagement` on X and YouTube items. Target 20+ items a day across 10+ firms | `POST /api/bot/items` `new`, `POST /api/bot/sources` |
+| ~5:15–6:00 AM (4:15–5:00) | FT-community | First `GET /api/bot/registry`. Community items (X, Reddit, YouTube, review sites) for the same window, each with `source_id`, plus `engagement` on X, Reddit and YouTube items. Hot threads that aren't firm changes use `category: "discussion"`. Target 20+ items a day across 10+ firms | `POST /api/bot/items` `new` |
+| ~6:05–6:45 AM (5:05–5:45) | FT-PM | Checks at least 12–15 items from 10+ firms and marks up to 10 `picked` (re-sends the same `url` with `picked`, with `verified`), and duds as `rejected` | `POST /api/bot/items` `picked` / `rejected` |
+| by 7:15 AM (6:15) | FT-editor | Reads `GET /api/bot/ranking?date=` and writes the Top 10 (`top: true`, up to 10 sections); sends `override_reason` if it departs from the ranking. Sundays: `?week=` for the weekly Top 5. Today's edition, `edition_date` = New York date; every section cites a picked `url` | `POST /api/bot/editions` (always `draft`) |
 | 7:45 AM (6:45) | local FT-team | Auto-review: publish or hold (unchanged) | n/a |
-| ~8:00–8:45 AM (7:00–7:45) | FT-video | Renders the daily Short | **Not posted yet.** `POST /api/bot/videos` starts only after pomo651 confirms posting and where `video_url` is hosted. |
+| ~8:00–8:45 AM (7:00–7:45) | FT-video | Renders the daily Short: from Dec 16, 2026 a Top 5 in option 1 (方案 1), from the edition's first 5 sections | **Not posted yet.** `POST /api/bot/videos` starts only after pomo651 confirms posting and where `video_url` is hosted. |
 
-So each morning the DB should see, in order: a batch of `new` items (typically a few to a couple dozen), then about 1 to 3 items flipped to `picked` by 6:45, then one `draft` edition by 7:15. If the 7:45 check finds no draft, it holds as designed and FT-PM investigates.
+So each morning the DB should see, in order: a batch of `new` items (typically a few to a couple dozen), then up to 10 items flipped to `picked` by 6:45 (from Dec 15, 2026), then one `draft` edition of up to 10 sections, following the ranking, by 7:15. If the 7:45 check finds no draft, it holds as designed and FT-PM investigates.
 
 ## How the bots coordinate
 
