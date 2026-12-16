@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>办公室方案对比</title>
+  <style>
+    :root {
+      --bg: #fafaf8;
+      --surface: #ffffff;
+      --text: #1a1a1a;
+      --muted: #6b7280;
+      --accent: #2563eb;
+      --border: #e5e7eb;
+      --done: #059669;
+      --progress: #d97706;
+      --blocked: #dc2626;
+      --killed: #6b7280;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 40px 20px;
+    }
+    .container { max-width: 1100px; margin: 0 auto; }
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 32px;
+      margin-bottom: 24px;
+    }
+    h1 { font-size: 32px; margin-bottom: 4px; letter-spacing: -0.02em; }
+    h2 { font-size: 22px; margin: 28px 0 14px; letter-spacing: -0.01em; }
+    h3 { font-size: 16px; margin: 16px 0 8px; }
+    h4 { font-size: 14px; margin: 12px 0 6px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .meta { color: var(--muted); font-size: 14px; margin-top: 8px; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 16px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+    .badge-draft { background: #fef3c7; color: #92400e; }
+    .badge-done { background: #d1fae5; color: #065f46; }
+    .badge-progress { background: #fed7aa; color: #9a3412; }
+    .badge-blocked { background: #fee2e2; color: #991b1b; }
+    .badge-killed { background: #e5e7eb; color: #4b5563; }
+    .badge-unknown { background: #ddd6fe; color: #5b21b6; }
+    .badge-blue { background: #dbeafe; color: #1e40af; }
+    .north-star {
+      background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+      border: 1px solid #bae6fd;
+      padding: 20px;
+      border-radius: 10px;
+      margin: 16px 0;
+      font-size: 16px;
+      line-height: 1.7;
+    }
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      margin: 12px 0;
+    }
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { background: #f9fafb; font-weight: 600; font-size: 13px; }
+    .phase {
+      border-left: 4px solid var(--accent);
+      padding: 4px 0 4px 20px;
+      margin: 24px 0;
+    }
+    .phase-header { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; flex-wrap: wrap; }
+    .phase-title { font-size: 18px; font-weight: 600; }
+    .phase-meta { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+    .scope-list {
+      list-style: none;
+      padding: 0;
+      margin: 8px 0;
+    }
+    .scope-list li {
+      padding: 5px 0 5px 26px;
+      position: relative;
+      font-size: 14px;
+    }
+    .scope-list li::before {
+      position: absolute;
+      left: 0;
+      top: 5px;
+      font-weight: 700;
+    }
+    .scope-in li::before { content: "✓"; color: var(--done); }
+    .scope-out li::before { content: "✗"; color: var(--killed); }
+    .question {
+      background: #fffbeb;
+      border-left: 4px solid #f59e0b;
+      padding: 14px 18px;
+      margin: 12px 0;
+      border-radius: 0 8px 8px 0;
+    }
+    .question-q { font-weight: 600; margin-bottom: 6px; font-size: 15px; }
+    .question-rec { color: #4b5563; font-size: 13px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    code {
+      background: #f3f4f6;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 13px;
+    }
+    .warn-box {
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: #fee2e2;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #991b1b;
+    }
+    .info-box {
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: #eff6ff;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #1e40af;
+      border-left: 4px solid #2563eb;
+    }
+    .ascii-box {
+      background: #f3f4f6;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 20px;
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 13px;
+      line-height: 1.7;
+      overflow-x: auto;
+      white-space: pre;
+      margin: 12px 0;
+    }
+    .verdict-box {
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin: 12px 0;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+    footer {
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+      padding: 24px 0;
+    }
+    @media (max-width: 720px) {
+      body { padding: 16px 8px; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+      .shot { width: 100%; border-radius: 10px; border: 1px solid var(--border); display: block; margin: 8px 0 4px; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>Trading Desk 办公室方案对比</h1>
+    <div class="meta">2026-12-15 · Claude Code for Jason · 5 个方案 + 现在的版本</div>
+    <div class="meta"><span class="badge badge-draft">待选</span> 可交互原型：<code>docs/desk/office-concepts/index.html</code>（浏览器打开，可拖动旋转、缩放；需要联网加载 three.js）</div>
+  </header>
+
+  <div class="section">
+    <h2>结论</h2>
+    <div class="north-star">
+      <strong>推荐：用 D「晋级大楼」做骨架，每层用不同的风格。</strong>
+      1F 考核区用 A 园区的明亮热闹风格，2F 资金账户区用 B 夜盘大厅的多屏深色风格，3F 精英层用 C 天际线顶层。E 书房作为每层旁边的"安静房间"。
+      这样既解决了"太单调"（一栋楼里有三种场景），又把产品核心（守规则 = streak）变成看得见的上楼，正好就是你最早说的 trading tower。
+    </div>
+    <table>
+      <tr><th style="width:18%">方案</th><th>氛围</th><th style="width:22%">产品机制</th><th style="width:12%">制作量</th><th style="width:12%">手机</th><th style="width:10%">我的评分</th></tr>
+      <tr><td><strong>现在</strong></td><td>单层开放办公室，20 个工位 + 茶水间 + 会议室</td><td>工位 = 上班</td><td>—</td><td>已有手机版</td><td>基准</td></tr>
+      <tr><td><strong>A 交易园区</strong></td><td>白天、明亮、人来人往，按品种分工作室</td><td>工作室 = 品种频道；复盘室</td><td><span class="badge badge-progress">中</span></td><td>房间多，要分房间看</td><td>7/10</td></tr>
+      <tr><td><strong>B 夜盘大厅</strong></td><td>深色、多屏、行情墙、三地时钟，最像交易台</td><td>时钟亮灯 = 时段；作战室 = 计划会</td><td><span class="badge badge-progress">中</span></td><td>屏幕多，手机要降级</td><td>8/10</td></tr>
+      <tr><td><strong>C 天际线顶层</strong></td><td>高级、向往感，昼夜切换</td><td>适合做"解锁的奖励层"</td><td><span class="badge badge-done">低</span></td><td>好</td><td>7/10</td></tr>
+      <tr><td><strong>D 晋级大楼</strong></td><td>三层剖面，电梯上下</td><td><strong>楼层 = streak 档位</strong>，直接可视化核心指标</td><td><span class="badge badge-blocked">高</span></td><td>一次只看一层</td><td><strong>9/10</strong></td></tr>
+      <tr><td><strong>E 安静书房</strong></td><td>暖灯、雨夜、壁炉、安静</td><td>默认专注；写计划 / 复盘</td><td><span class="badge badge-done">低</span></td><td>好</td><td>7/10</td></tr>
+    </table>
+  </div>
+
+  <div class="section">
+    <h2>现在的版本（基准）</h2>
+    <img class="shot" src="shots/current.png" alt="现在的 Trading Desk 办公室">
+    <p class="meta">单层、浅色、一种场景。功能完整，但视觉上只有一个房间，所以感觉单调。</p>
+  </div>
+
+  <div class="section">
+    <h2>A · 交易园区 <span class="badge badge-blue">白天</span></h2>
+    <img class="shot" src="shots/campus.png" alt="交易园区">
+    <div class="grid-2">
+      <div><h4>好</h4><ul class="scope-list scope-in"><li>最有"一起上班"的人气，人在走廊、户外走动</li><li>按品种分工作室：NQ / 外汇 / 加密，找到同行</li><li>复盘室把"收盘后复盘"变成一个可以去的地方</li></ul></div>
+      <div><h4>不足</h4><ul class="scope-list scope-out"><li>人少的时候房间会显得空</li><li>比较"普通办公室"，交易味不够浓</li></ul></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>B · 夜盘交易大厅 <span class="badge badge-blue">夜</span></h2>
+    <img class="shot" src="shots/night.png" alt="夜盘交易大厅">
+    <div class="grid-2">
+      <div><h4>好</h4><ul class="scope-list scope-in"><li>最像真正的交易台：多屏、行情墙、跑马灯</li><li>东京 / 伦敦 / 纽约时钟按真实时间走，开市亮绿灯</li><li>作战室贴今天的计划（FOMC 前不开新仓）</li></ul></div>
+      <div><h4>不足</h4><ul class="scope-list scope-out"><li>行情墙要注意：只放公开数据，绝不能变成喊单</li><li>屏幕多，手机上要简化</li></ul></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>C · 天际线顶层 <span class="badge badge-blue">昼 / 夜可切换</span></h2>
+    <div class="grid-2">
+      <img class="shot" src="shots/loft.png" alt="天际线顶层 白天">
+      <img class="shot" src="shots/loft-night.png" alt="天际线顶层 夜晚">
+    </div>
+    <div class="grid-2">
+      <div><h4>好</h4><ul class="scope-list scope-in"><li>有"做成了"的向往感，适合当奖励</li><li>吧台、沙发、露台，休息区很自然</li><li>夜晚城市灯光很漂亮</li></ul></div>
+      <div><h4>不足</h4><ul class="scope-list scope-out"><li>单独做主场景的话，新人会觉得"不属于这里"</li></ul></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>D · 晋级大楼 <span class="badge badge-done">推荐做骨架</span></h2>
+    <img class="shot" src="shots/tower.png" alt="晋级大楼">
+    <div class="grid-2">
+      <div><h4>好</h4><ul class="scope-list scope-in"><li>把 streak 变成看得见的上楼：守规则 5 天上 2F，20 天上 3F</li><li>呼应 prop 的考核 → 资金账户路径，trader 一看就懂</li><li>只看纪律、不看盈亏，符合"不奖励冒险"的原则</li></ul></div>
+      <div><h4>不足</h4><ul class="scope-list scope-out"><li>制作量最大：三层 + 电梯 + 换层逻辑</li><li>人少时高层会很空（可以先只开 1F、2F）</li></ul></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>E · 安静书房 <span class="badge badge-blue">雨夜</span></h2>
+    <img class="shot" src="shots/library.png" alt="安静书房">
+    <div class="grid-2">
+      <div><h4>好</h4><ul class="scope-list scope-in"><li>最安静，适合"少做、守规则"的心态</li><li>接近 FocusTown 的陪伴感，新手更容易接受</li><li>雨声、壁炉可以做成环境音</li></ul></div>
+      <div><h4>不足</h4><ul class="scope-list scope-out"><li>交易感弱，适合做配角房间，不适合当主场景</li></ul></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>推荐组合</h2>
+    <div class="ascii-box">              ┌──────────────────────────────┐
+   3F 精英层   │  C 天际线顶层风格 · 20 天以上  │  ← streak 奖杯墙
+              ├──────────────────────────────┤
+   2F 资金账户 │  B 夜盘大厅风格 · 5–19 天      │  ← 多屏 + 行情墙 + 作战室
+              ├──────────────────────────────┤
+   1F 考核区   │  A 园区风格 · 0–4 天           │  ← 人最多，最热闹
+              └──────────────────────────────┘
+   每层旁边：E 安静书房（默认专注）      电梯 = 换层动画（只看 streak）</div>
+    <div class="question">
+      <div class="question-q">Q1. 选哪个方向？</div>
+      <div class="question-rec">建议：D 做骨架 + 每层不同风格（上图）。如果想先快速出效果，可以先把 B 夜盘大厅做成现在这层的新皮肤，再加楼层。</div>
+    </div>
+    <div class="question">
+      <div class="question-q">Q2. 楼层门槛：0–4 / 5–19 / 20+ 天合适吗？断了 streak 是回 1F，还是只掉一层？</div>
+      <div class="question-rec">建议：断了只掉一层，不直接回 1F，避免一次失误就"打回原形"导致流失。</div>
+    </div>
+    <div class="warn-box">原型里的人物、行情、名字都是虚构的。行情墙在正式版只放公开数据和今日日程，不放任何个人仓位或喊单（社区规则：no trade calls / signals / group trading）。</div>
+  </div>
+
+  <footer>LEDOO FORTUNE FINANCIAL INC. · Trading Desk 办公室方案 · 2026-12-15</footer>
+
+</div>
+</body>
+</html>
