@@ -1,6 +1,7 @@
 // Homepage hero: the real floor engine, driven by made-up people (nothing is read
 // from or written to the database). Returns a cleanup function.
 import { FloorEngine, type DeskOccupant, type Walker } from "@/desk/floor/engine";
+import { siteLook, watchLook } from "@/desk/floor/look";
 
 const noop = () => {};
 const TRADERS: [number, string, string, string, string][] = [
@@ -42,7 +43,8 @@ const MEET_LINES: [string, string][] = [
 export function mountDemo(el: HTMLElement, opts: { inset?: number } = {}) {
   const engine = new FloorEngine(el, "me", "You", "#0b7a5e", "female-a", 6, {
     onHint: noop, onSitRequest: noop, onStopRequest: noop, onTeaDoor: noop, onRoomChange: noop, onMove: noop, onCatChat: noop,
-  });
+  }, { look: siteLook() });
+  const offLook = watchLook((l) => engine.setLook(l));
   engine.setKeysEnabled(false);
   engine.setInset(opts.inset ?? 0);
   engine.setTopic("Where do you put your stop, and why?");
@@ -94,6 +96,7 @@ export function mountDemo(el: HTMLElement, opts: { inset?: number } = {}) {
   return () => {
     [voice, talk, roam, cat].forEach(clearInterval);
     timers.forEach(clearTimeout);
+    offLook();
     engine.dispose();
   };
 }

@@ -3,11 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { deskSpot, ISO, pad, VIEWS, type PhoneFloorProps } from "@/desk/floor/views";
 import { avatarFor, plannedLabel } from "@/desk/logic";
+import { useLook } from "@/desk/floor/look";
 
 // The lite phone floor: the same floor as pictures, for phones without WebGL (and
 // the hidden "Lite floor" switch). The empty floor, the lit desks and every
 // character seated, wired in and standing were rendered by the real engine at both
-// camera angles (npm run render:floor-lite, public/deskhq/lite); this stacks them
+// camera angles, the room and desks in both looks (npm run render:floor-lite,
+// public/deskhq/lite; people are lit by day in both); this stacks them
 // by desk_floor_state() rows and floor presence. Nothing moves, no three.js.
 
 const DIR = "/deskhq/lite/";
@@ -27,6 +29,7 @@ export function LiteFloor({ rows, walkers, me, view, onDesk }: PhoneFloorProps) 
   const stageRef = useRef<HTMLDivElement>(null);
   const [lite, setLite] = useState<Lite | null>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
+  const look = useLook();
 
   useEffect(() => {
     loadLite().then(setLite).catch(() => {});
@@ -71,11 +74,11 @@ export function LiteFloor({ rows, walkers, me, view, onDesk }: PhoneFloorProps) 
     <div className="dq-phone-stage" ref={stageRef}>
       <div className="dq-lite" style={style} key={angle}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="dq-lite-base" src={`${DIR}base-${angle}.webp`} alt="" width={imgW} height={imgH} />
+        <img className="dq-lite-base" src={`${DIR}base-${angle}-${look}.webp`} alt="" width={imgW} height={imgH} />
         {seated.map((r) => {
           const { x, z } = deskSpot(r.desk_no!);
           const b = box(corners(x - 0.5, x + 0.5, 0.75, 1.4, z - 0.35, z + 0.35));
-          return <span key={`lit${r.desk_no}`} className="dq-lite-lit" style={{ ...b, backgroundImage: `url(${DIR}lit-${angle}.webp)`, backgroundSize: `${imgW}px ${imgH}px`, backgroundPosition: `${-b.left}px ${-b.top}px` }} />;
+          return <span key={`lit${r.desk_no}`} className="dq-lite-lit" style={{ ...b, backgroundImage: `url(${DIR}lit-${angle}-${look}.webp)`, backgroundSize: `${imgW}px ${imgH}px`, backgroundPosition: `${-b.left}px ${-b.top}px` }} />;
         })}
         {seated.map((r) => {
           const { x, z } = deskSpot(r.desk_no!);

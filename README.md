@@ -149,7 +149,8 @@ A free online office for traders at **`/desk`**: sit at a desk on a 3D trading f
 |---|---|
 | Pages | `/desk` (landing), `/desk/office`, `/desk/journal`, `/desk/rules`, `/desk/streaks` (public), `/desk/me`, `/desk/login` (Google) |
 | Code | `site/app/desk/`, `site/desk/`, `site/app/api/desk/`, `site/proxy.ts` (runs on `/desk` only), `site/public/deskhq/`, `site/public/sw.js` |
-| Look | Funded Tape tokens: light/dark and the orange/green accent apply. Spec: `site/DESIGN.md` §7 |
+| Look | Funded Tape tokens: light/dark and the orange/green accent apply. The 3D floor is a trading hall (Dec 15, 2026: market wall, two-screen desks, tea room for voice, meeting room for text) in a day or night look that follows light/dark; a Day / Night switch on the floor changes the site theme. Spec: `site/DESIGN.md` §7; the other office ideas are in `docs/desk/office-concepts/` |
+| Lite floor | Pictures for phones without WebGL: `cd site && npm run render:floor-lite` after changing the floor |
 | Data | `desk_*` tables in the same Supabase project, created by blackout-clock's migrations (they stay there). Users write their own trades, rules and chat; the database enforces the rules (locked trades, no deletes, stop gate) |
 | Jobs | pg_cron `deskhq-check-ins-tick` → `/api/desk/check-ins` (`supabase/cron/desk_check_ins.sql`) |
 | Tests | `cd site && npm test`; database rules: `site/scripts/test-deskhq-db.sh` |

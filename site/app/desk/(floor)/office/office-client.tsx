@@ -11,6 +11,7 @@ import { TodayTrades } from "@/desk/components/TodayTrades";
 import { WorkingNow } from "@/desk/components/WorkingNow";
 import { LiteFloor } from "@/desk/floor/LiteFloor";
 import { PhoneFloor3D } from "@/desk/floor/PhoneFloor3D";
+import { LookSwitch } from "@/desk/components/LookSwitch";
 import { neighbours, officeOf, pad, ROOMS, teaSpot, type PhoneView } from "@/desk/floor/views";
 import { onPresence, trackMe, untrackMe, type Presence } from "@/desk/realtime";
 import { WiredButton } from "@/desk/components/WiredButton";
@@ -184,6 +185,7 @@ function PhoneOffice({ d }: { d: ReturnType<typeof useDesk> }) {
               ) : (
                 <PhoneFloor3D rows={floor.rows} walkers={walkers} me={me} view={view} onDesk={onSeat} onCat={() => setCatOpen(true)} onFail={() => setNoGL(true)} />
               )}
+              <LookSwitch className="phone" />
               {(view === "office1" || view === "office2") && (
                 <div className={working ? "dq-phone-hint calm" : "dq-phone-hint"} role="status">
                   {working ? (d.session?.desk_no ? `You're at desk ${pad(d.session.desk_no)}` : "You're at work, no desk") : "Tap a ＋ to start work"}

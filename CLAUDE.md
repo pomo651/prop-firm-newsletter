@@ -55,7 +55,7 @@ FT-grok marks each PR it opens with: **"Done by FT-grok — needs local FT-team 
 
 ## Trading Desk (`/desk`, moved in from blackout-clock on Dec 15, 2026)
 
-- Read `docs/desk/PRD.md` and `docs/desk/ARCHITECTURE.md` before desk work. Design: `site/DESIGN.md` §7 (desk styles use the public site's tokens only; the 3D scene keeps its own look).
+- Read `docs/desk/PRD.md` and `docs/desk/ARCHITECTURE.md` before desk work. Design: `site/DESIGN.md` §7 (desk styles use the public site's tokens only; the 3D floor is the trading hall, day or night by the site theme, colours in `LOOKS` in `desk/floor/engine.ts`). Re-render the lite floor (`npm run render:floor-lite` in `site/`) when the floor changes.
 - Code: `site/app/desk/`, `site/desk/`, `site/app/api/desk/`, `site/proxy.ts` (only `/desk`). `site/desk/` must not import from `site/lib/`.
 - Data: `desk_*` tables in `public`, same Supabase project; their migrations live in `~/@Pomo651/blackout-clock/supabase/migrations/2026111*_deskhq*.sql`. Write new desk migrations in this repo's `supabase/migrations/`.
 - Rules that stay: trades lock on save and can't be deleted; no money on public surfaces; no trade calls / signals / group trading; status is word + symbol + colour.

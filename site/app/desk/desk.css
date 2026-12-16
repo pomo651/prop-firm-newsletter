@@ -32,9 +32,10 @@
   --dq-font: var(--sans);
   --dq-serif: var(--serif);
   --dq-mono: var(--mono);
-  /* the area around the 3D canvas before it paints: the scene's own floor colour */
-  --dq-stage: #eef1f4;
+  /* the area around the 3D canvas before it paints: the scene's background (LOOKS in desk/floor/engine.ts) */
+  --dq-stage: #e9ecef;
 }
+:root[data-theme="dark"] .dq { --dq-stage: #0d1119; }
 .dq { min-height: 100dvh; background: var(--dq-bg); color: var(--dq-text); font-family: var(--dq-font); font-size: 15px; line-height: 1.5; overflow-x: clip; }
 .dq *, .dq *::before, .dq *::after { box-sizing: border-box; }
 .dq a { color: inherit; }
@@ -370,6 +371,12 @@
 .dq-rooms button .count { position: absolute; top: 3px; right: calc(50% - 22px); min-width: 17px; padding: 0 5px; border-radius: 999px; background: var(--dq-social); color: var(--dq-bg); font-size: 10px; line-height: 17px; font-weight: 700; }
 .dq-rooms button[aria-selected="true"] { color: var(--dq-ink); font-weight: 700; border-bottom-color: var(--dq-primary); }
 .dq-phone-floor { position: relative; }
+/* Day / Night over the floor (desk/components/LookSwitch.tsx): sets the site's Light / Dark. */
+.dq-look { box-shadow: var(--lift); }
+.dq-look button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; }
+.dq-look svg { width: 16px; height: 16px; }
+.dq-look.phone { position: absolute; bottom: 10px; right: 10px; z-index: 5; } /* the hint pill owns the top */
+.dq-look.phone button { min-height: 30px; padding: 4px 10px; font-size: 13px; }
 .dq-phone-hint { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 24px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; padding: 7px 14px; border-radius: 999px; background: rgb(29 36 51 / 0.9); color: #fff; font-size: 15px; font-weight: 800; box-shadow: 0 4px 12px rgb(0 0 0 / 0.2); }
 .dq-phone-hint.calm { background: rgb(255 255 255 / 0.94); color: var(--dq-text); font-size: 14px; font-weight: 700; }
 .dq-lite { position: absolute; left: 0; top: 0; transform-origin: 0 0; transition: transform 0.45s ease; }

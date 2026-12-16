@@ -5,6 +5,7 @@ import type { FloorEngine } from "@/desk/floor/engine";
 import type { PhoneFloorProps } from "@/desk/floor/views";
 import { avatarFor, plannedLabel } from "@/desk/logic";
 import { onMove } from "@/desk/realtime";
+import { siteLook, watchLook } from "@/desk/floor/look";
 
 // Option A on a phone: the computer's 2.5D floor, watched rather than walked.
 // three.js loads only when this mounts (the lite floor never pulls it in).
@@ -24,6 +25,7 @@ export function PhoneFloor3D({ rows, walkers, me, view, onDesk, onCat, onFail }:
     let engine: FloorEngine | null = null;
     let gone = false;
     const offMove = onMove((m) => engine?.moveWalker(m.userId, m.x, m.z, m.facing, m.room));
+    const offLook = watchLook((l) => engine?.setLook(l));
     import("@/desk/floor/engine").then(({ FloorEngine }) => {
       if (gone || !stageRef.current) return;
       const m = latest.current.me;
@@ -38,7 +40,7 @@ export function PhoneFloor3D({ rows, walkers, me, view, onDesk, onCat, onFail }:
           onCatChat: () => {},
           onDeskTap: (n) => cbs.current.onDesk(n),
           onCatTap: () => cbs.current.onCat(),
-        }, { phone: true });
+        }, { phone: true, look: siteLook() });
       } catch {
         return cbs.current.onFail();
       }
@@ -49,6 +51,7 @@ export function PhoneFloor3D({ rows, walkers, me, view, onDesk, onCat, onFail }:
     return () => {
       gone = true;
       offMove();
+      offLook();
       engine?.dispose();
       engineRef.current = null;
     };

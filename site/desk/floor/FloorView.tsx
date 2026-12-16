@@ -14,6 +14,8 @@ import { enablePush } from "@/desk/push";
 import { ChatLog, MeetingChat } from "@/desk/components/MeetingChat";
 import { CatChat } from "@/desk/components/CatChat";
 import { FloorEngine, type DeskOccupant, type Room } from "@/desk/floor/engine";
+import { siteLook, watchLook } from "@/desk/floor/look";
+import { LookSwitch } from "@/desk/components/LookSwitch";
 import { TEA_CAP, TeaVoice } from "@/desk/voice/tea";
 import { floorChannel, onMove, onPresence, sendMove, trackMe, type Presence } from "@/desk/realtime";
 import { useFloorState } from "@/desk/useFloorState";
@@ -147,8 +149,9 @@ export function FloorView({ d, children }: { d: Desk; children?: React.ReactNode
         clearTimeout(idleTimer);
         idleTimer = setTimeout(() => trackMe(presencePayload()), 400);
       },
-    });
+    }, { look: siteLook() });
     engineRef.current = engine;
+    const offLook = watchLook((l) => engine.setLook(l));
     Object.assign(window, { __deskhq: () => engine.debug(), __deskhqCallCat: () => engine.callCat() });
     engine.setTopic(topicFor(today));
     desk()
@@ -163,6 +166,7 @@ export function FloorView({ d, children }: { d: Desk; children?: React.ReactNode
     const offMove = onMove((m) => engine.moveWalker(m.userId, m.x, m.z, m.facing, m.room));
     return () => {
       clearTimeout(idleTimer);
+      offLook();
       offPresence();
       offMove();
       voiceRef.current?.leave();
@@ -377,6 +381,7 @@ export function FloorView({ d, children }: { d: Desk; children?: React.ReactNode
       </aside>
 
       <div className="dq-float tr dq-head-end">
+        <LookSwitch />
         <FeedbackButton onOpenChange={setFbOpen} />
         <AccountPill me={{ name: profile.display_name, color: profile.color }} />
       </div>

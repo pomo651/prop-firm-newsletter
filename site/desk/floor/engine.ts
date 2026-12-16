@@ -5,9 +5,11 @@ import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js"
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { meow } from "@/desk/logic";
 import { DESK_TABLES, ISO, VIEWS, type PhoneView } from "@/desk/floor/views";
+import type { Look } from "@/desk/floor/look";
 
-// The 2.5D floor (PRD §4.1). A port of docs/desk/floor-demo/glass-demo.html
-// with style A, wired to real data: React owns sessions, voice and chat and
+// The 2.5D floor (PRD §4.1). Started as a port of docs/desk/floor-demo/glass-demo.html;
+// since 2026-12-15 it wears the trading hall look (docs/desk/office-concepts, concept B)
+// in a day and a night version that follow the site theme (setLook). Wired to real data: React owns sessions, voice and chat and
 // drives this engine through its methods; the engine reports what the
 // trader does through callbacks. Coordinates are tiles: x 0..19, z 0..13.
 
@@ -28,7 +30,7 @@ export type FloorCallbacks = {
 
 // phone: no walking, no keys; the camera stops on VIEWS and taps pick desks.
 // still: nothing moves and nothing renders by itself (scripts/floor-lite renders the lite floor's images).
-export type FloorOptions = { phone?: boolean; still?: boolean };
+export type FloorOptions = { phone?: boolean; still?: boolean; look?: Look };
 
 export type DeskOccupant = { deskNo: number; userId: string; name: string; color: string; avatar: string; label: string };
 export type Walker = { userId: string; name: string; color: string; avatar: string; x: number; z: number; facing: number; room: Room };
@@ -52,11 +54,30 @@ const W = 20;
 const H = 14;
 const SPEED = 3.2; // tiles per second
 const BODY_R = 0.28;
-const S = {
-  bg: 0xeef1f4, wall: 0xede1cf, carpet: [0xb8a386, 0xae987a] as const, planks: [0xc9955c, 0xbf8a52, 0xd4a46a],
-  table: 0xc79a62, chair: 0x262626, chairBase: 0x3a3a3a, frame: 0x2f2925, mat: 0x3d3229,
-  sun: 0xffdfb3, sky: 0xfff0d6, ground: 0xc8b291, exposure: 1.0,
+const S = { mat: 0x3d3229 };
+// The trading hall's two looks. Only colours and lights change; the screens show
+// dark charts in both, like a real desk (white charts wash out in a bright room).
+export const LOOKS = {
+  day: {
+    bg: 0xe9ecef, wall: 0xe4e2dc, stone: 0xf0eee9, wood: 0xc79a62, desk: 0xf3f2ee, chair: 0x3a3f48, chairBase: 0x9aa0a8, frame: 0x8d96a1, alu: 0xc8ccd0,
+    floor: [0xc9a77c, 0xbf9c70, 0xd1b088], tea: [0xc9955c, 0xbf8a52, 0xd4a46a], meet: [0xb9bfc7, 0xb0b6bf] as const,
+    sky: 0xffffff, ground: 0x9a8f80, hemi: 0.85, sun: 0xfff1dc, sunI: 2.1, exposure: 0.95,
+    deskLight: 0xffe2b0, deskLightI: 2.2, lamps: 0, teaInk: "#7a4b1e", meetInk: "#1d2433",
+  },
+  night: {
+    bg: 0x0d1119, wall: 0x1a1f2a, stone: 0x2a3040, wood: 0x5a4330, desk: 0x2a2f3a, chair: 0x15171c, chairBase: 0x3b3f47, frame: 0x0a0c10, alu: 0x50555f,
+    floor: [0x252b38, 0x1c212c], tea: [0x5a4330, 0x4f3a29, 0x634a35], meet: [0x262d3b, 0x222836] as const,
+    sky: 0x5d7aa8, ground: 0x10131a, hemi: 0.55, sun: 0x9fb6e0, sunI: 0.9, exposure: 1.15,
+    deskLight: 0x5f8cff, deskLightI: 1.8, lamps: 3, teaInk: "#e9c89b", meetInk: "#dfe6f2",
+  },
 };
+// The market wall's clocks: local opening hours on weekdays (public information only).
+const SESSIONS = [
+  { name: "TOKYO", tz: "Asia/Tokyo", open: 9, close: 15 },
+  { name: "LONDON", tz: "Europe/London", open: 8, close: 16.5 },
+  { name: "NEW YORK", tz: "America/New_York", open: 9.5, close: 16 },
+];
+const CHARTS = 8;
 const SKIN = [0xf1c9a5, 0xe0ac84, 0xc68863, 0x8d5a3b, 0xf6d7bd];
 const HAIR = [0x1a1a1a, 0x3b2a1e, 0x5a3825, 0x8a5a2b, 0xd8b26e, 0x111111];
 const PANTS = [0x1f2937, 0x3d3d3d, 0x2b3a55, 0x55606e, 0x2f2f2f, 0xbfb6a3];
@@ -88,7 +109,7 @@ type Person = {
 };
 type Desk = {
   id: number; x: number; z: number; chairX: number; chairZ: number;
-  screen: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>; light: THREE.PointLight;
+  screens: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>[]; light: THREE.PointLight;
   owner: DeskOccupant | null; tag: THREE.Sprite | null; person: Person | null;
 };
 type Remote = { person: Person; tag: THREE.Sprite; ring: THREE.Mesh; target: THREE.Vector2; facing: number; room: Room; level: number; name: string };
@@ -134,6 +155,16 @@ export class FloorEngine {
   private freeTags = new Map<number, THREE.Sprite>();
   private downAt: { x: number; y: number } | null = null;
   private lastDraw = 0;
+  private shade: Look = "day";
+  private hemi!: THREE.HemisphereLight;
+  private sun!: THREE.DirectionalLight;
+  private lamps: THREE.PointLight[] = [];
+  private floors!: { main: THREE.MeshStandardMaterial; tea: THREE.MeshStandardMaterial; meet: THREE.MeshStandardMaterial };
+  private names: THREE.Mesh[] = [];
+  private charts: Chart[] = [];
+  private chartT = 0;
+  private wall: { ticker: ReturnType<typeof canvasTex>; clocks: { cv: ReturnType<typeof canvasTex>; lamp: THREE.MeshStandardMaterial; s: (typeof SESSIONS)[number] }[]; tickerX: number; clockAt: number } | null = null;
+  private still: boolean;
 
   constructor(
     private container: HTMLElement,
@@ -147,15 +178,15 @@ export class FloorEngine {
   ) {
     this.myDeskNo = lastDesk;
     this.phone = !!opts.phone;
+    this.still = !!opts.still;
     const r = (this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: !!opts.still, preserveDrawingBuffer: !!opts.still }));
     r.setPixelRatio(Math.min(devicePixelRatio, 2));
     r.toneMapping = THREE.ACESFilmicToneMapping;
-    r.toneMappingExposure = S.exposure;
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(r.domElement);
 
-    this.scene.background = new THREE.Color(S.bg);
+    this.scene.background = new THREE.Color(LOOKS.day.bg);
     const pmrem = new THREE.PMREMGenerator(r);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
@@ -170,8 +201,9 @@ export class FloorEngine {
     this.resizeObserver.observe(container);
     this.resize();
 
-    this.scene.add(new THREE.HemisphereLight(S.sky, S.ground, 0.95));
-    const sun = new THREE.DirectionalLight(S.sun, 2.4);
+    this.hemi = new THREE.HemisphereLight();
+    this.scene.add(this.hemi);
+    const sun = (this.sun = new THREE.DirectionalLight());
     sun.position.set(center.x - 10, 22, center.z + 8);
     sun.target.position.copy(center);
     sun.castShadow = true;
@@ -183,12 +215,14 @@ export class FloorEngine {
 
     this.M = {
       stone: new THREE.MeshStandardMaterial({ color: 0xf0eee9, roughness: 0.38 }),
-      oak: new THREE.MeshStandardMaterial({ color: S.table, roughness: 0.45 }),
-      chair: new THREE.MeshStandardMaterial({ color: S.chair, roughness: 0.7 }),
-      chairBase: new THREE.MeshStandardMaterial({ color: S.chairBase, metalness: 0.6, roughness: 0.4 }),
-      frame: new THREE.MeshStandardMaterial({ color: S.frame, metalness: 0.5, roughness: 0.4 }),
-      wall: new THREE.MeshStandardMaterial({ color: S.wall, roughness: 0.9 }),
-      alu: new THREE.MeshStandardMaterial({ color: 0xc8ccd0, metalness: 1, roughness: 0.28 }),
+      // Colours that change with the look are set by setLook().
+      oak: new THREE.MeshStandardMaterial({ roughness: 0.45 }),
+      desk: new THREE.MeshStandardMaterial({ roughness: 0.4 }),
+      chair: new THREE.MeshStandardMaterial({ roughness: 0.7 }),
+      chairBase: new THREE.MeshStandardMaterial({ metalness: 0.6, roughness: 0.4 }),
+      frame: new THREE.MeshStandardMaterial({ metalness: 0.5, roughness: 0.4 }),
+      wall: new THREE.MeshStandardMaterial({ roughness: 0.9 }),
+      alu: new THREE.MeshStandardMaterial({ metalness: 1, roughness: 0.28 }),
       white: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 }),
       black: new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.25 }),
       leaf: new THREE.MeshStandardMaterial({ color: 0x5f8f5a, roughness: 0.8, flatShading: true }),
@@ -198,8 +232,10 @@ export class FloorEngine {
       glass: new THREE.MeshPhysicalMaterial({ color: 0xffffff, transmission: 1, roughness: 0.04, thickness: 0.04, ior: 1.5, transparent: true, opacity: 1, envMapIntensity: 1.2 }),
     };
 
+    this.charts = Array.from({ length: CHARTS }, (_, k) => makeChart(k));
     this.buildRoom(center);
     this.buildDesks();
+    this.setLook(opts.look ?? "day");
 
     this.me = this.person(this.lookFor(myUserId, myColor), myAvatar, true);
     this.meTag = this.label(myName, { size: 0.36, bg: "rgba(31,26,22,0.92)", fg: "#ffffff" });
@@ -427,6 +463,32 @@ export class FloorEngine {
     this.scene.add(this.topicLabel);
   }
 
+  /** Day or night: the site's light or dark theme (desk/floor/look.ts). */
+  setLook(look: Look) {
+    const first = !this.floors.main.map;
+    if (look === this.shade && !first) return;
+    this.shade = look;
+    const L = LOOKS[look];
+    (this.scene.background as THREE.Color).setHex(L.bg);
+    this.renderer.toneMappingExposure = L.exposure;
+    this.hemi.color.setHex(L.sky);
+    this.hemi.groundColor.setHex(L.ground);
+    this.hemi.intensity = L.hemi;
+    this.sun.color.setHex(L.sun);
+    this.sun.intensity = L.sunI;
+    const colors: [string, number][] = [["wall", L.wall], ["stone", L.stone], ["oak", L.wood], ["desk", L.desk], ["chair", L.chair], ["chairBase", L.chairBase], ["frame", L.frame], ["alu", L.alu]];
+    for (const [k, c] of colors) (this.M[k] as THREE.MeshStandardMaterial).color.setHex(c);
+    const night = look === "night";
+    setMap(this.floors.main, night ? tileTexture(L.floor) : plankTexture(L.floor), W, H - 5);
+    this.floors.main.roughness = night ? 0.5 : 0.55;
+    this.floors.main.metalness = night ? 0.15 : 0;
+    setMap(this.floors.tea, plankTexture(L.tea), 9, 5);
+    setMap(this.floors.meet, carpetTexture(L.meet), 10, 5);
+    this.lamps.forEach((l) => (l.intensity = L.lamps));
+    for (const d of this.desks) this.setDeskOn(d, d.owner);
+    this.drawNames();
+  }
+
   /** The trader said something to the cat; it answers in meows (FLOOR-9). */
   catReply(msg: string): string {
     const reply = meow(msg);
@@ -570,6 +632,7 @@ export class FloorEngine {
     for (const d of this.desks) if (d.person && d.person !== this.me) this.pose(d.person, t, dt);
     for (const r of this.remotes.values()) this.updateRemote(r, t, raw, dt);
     this.updateCat(t, raw);
+    this.updateWall(raw);
     this.meTag.position.set(this.me.root.position.x, 1.75, this.me.root.position.z);
     this.meRing.position.set(this.pos.x, 0.02, this.pos.y);
     (this.meRing.material as THREE.MeshBasicMaterial).opacity = this.voiceOn ? 0.25 + this.myLevel * 0.75 : 0;
@@ -839,15 +902,6 @@ export class FloorEngine {
     return r;
   }
 
-  private floorMaterial(canvas: HTMLCanvasElement, w: number, h: number, roughness: number) {
-    const t = new THREE.CanvasTexture(canvas);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(w / 2, h / 2);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 8;
-    return new THREE.MeshStandardMaterial({ map: t, roughness });
-  }
-
   private buildRoom(center: THREE.Vector3) {
     const { M } = this;
     const floor = (x0: number, z0: number, x1: number, z1: number, mat: THREE.Material) => {
@@ -857,9 +911,14 @@ export class FloorEngine {
       m.receiveShadow = true;
       this.scene.add(m);
     };
-    floor(0, 0, 8, 4, this.floorMaterial(plankTexture(S.planks), 9, 5, 0.55));
-    floor(10, 0, 19, 4, this.floorMaterial(carpetTexture(S.carpet), 10, 5, 1));
-    floor(0, 5, 19, 13, this.floorMaterial(carpetTexture(S.carpet), 20, 9, 1));
+    this.floors = {
+      main: new THREE.MeshStandardMaterial({ roughness: 0.55 }),
+      tea: new THREE.MeshStandardMaterial({ roughness: 0.55 }),
+      meet: new THREE.MeshStandardMaterial({ roughness: 1 }),
+    };
+    floor(0, 0, 8, 4, this.floors.tea);
+    floor(10, 0, 19, 4, this.floors.meet);
+    floor(0, 5, 19, 13, this.floors.main);
     floor(9, 0, 9, 4, M.stone);
     this.add(new THREE.BoxGeometry(W, 0.02, H), M.stone, center.x, -0.012, center.z, { cast: false });
 
@@ -877,8 +936,7 @@ export class FloorEngine {
       this.add(box(len, 0.06, 0.07), M.frame, ...at(mid, 0.03), { cast: false });
     };
     glassRun(false, -0.6, -0.5, 4.17, WALL_H);
-    glassRun(false, -0.6, 4.17, 8.83, WALL_H);
-    glassRun(false, -0.6, 8.83, 13.5, WALL_H);
+    this.buildMarketWall();
 
     const PART_H = 1.9;
     const PZ = 4.55;
@@ -911,7 +969,9 @@ export class FloorEngine {
       );
       this.blocked.add(key(x, z));
     };
-    tree(0, 12); tree(19, 12); tree(19, 5, 0.9); tree(8, 0, 0.85); tree(0, 5, 0.9);
+    // The market wall needs the left side clear: one small tree at its end, server racks on the right.
+    tree(0, 13, 0.75); tree(19, 5, 0.9); tree(8, 0, 0.85);
+    this.serverRack(19, 12);
 
     // Tea room
     this.add(this.rbox(3, 0.95, 0.8, 0.05), M.oak, 1, 0.475, 0);
@@ -929,9 +989,8 @@ export class FloorEngine {
       this.add(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 20), M.oak, x, 0.62, z);
       this.add(new THREE.CylinderGeometry(0.025, 0.025, 0.6, 8), M.alu, x, 0.3, z);
     });
-    const teaName = this.plate([{ text: "☕ TEA ROOM", px: 130, fg: "#7a4b1e" }], 3.6, 0.7, "rgba(0,0,0,0)");
-    teaName.position.set(5.6, 1.75, -0.49);
-    this.scene.add(teaName);
+    // Tea room lamps: lit at night (setLook).
+    for (const [lx, lz] of [[4, 2], [6, 3], [1, 1]]) this.lamp(lx, 2.1, lz, 0xffcf94, 4.5);
 
     // Meeting room
     this.add(this.rbox(6, 0.06, 1.3, 0.03), M.oak, 14.5, 0.74, 2);
@@ -943,9 +1002,7 @@ export class FloorEngine {
       this.chairMesh(x, 2.95, 0);
     }
     this.add(this.rbox(3.2, 1.3, 0.06, 0.03), new THREE.MeshStandardMaterial({ color: 0x0b0b0b, emissive: 0x1d3557, emissiveIntensity: 0.6, roughness: 0.2 }), 14.5, 1.35, -0.46);
-    const meetName = this.plate([{ text: "📋 MEETING", px: 120, fg: "#1d2433" }, { text: "ROOM", px: 120, fg: "#1d2433" }], 2.6, 1.3, "rgba(0,0,0,0)");
-    meetName.position.set(11.25, 1.4, -0.49);
-    this.scene.add(meetName);
+    for (const lx of [13, 16]) this.lamp(lx, 2.2, 2, 0xffe0b0, 4.5);
 
     // Streak board: setBoard() prints the top three on its screen.
     this.add(this.rbox(2.3, 1.55, 0.08, 0.04), M.black, BOARD.x, 1.25, BOARD.z).rotation.y = Math.PI / 4;
@@ -975,6 +1032,120 @@ export class FloorEngine {
     boxLbl.position.set(BOX.x, 1.65, BOX.z);
     this.scene.add(boxLbl);
     this.blocked.add(key(BOX.x, BOX.z));
+  }
+
+  // The room names on the back wall, in the look's ink.
+  private drawNames() {
+    const L = LOOKS[this.shade];
+    this.names.forEach((n) => this.scene.remove(n));
+    const tea = this.plate([{ text: "☕ TEA ROOM", px: 130, fg: L.teaInk }], 3.6, 0.7, "rgba(0,0,0,0)");
+    tea.position.set(5.6, 1.75, -0.49);
+    const meet = this.plate([{ text: "📋 MEETING", px: 120, fg: L.meetInk }, { text: "ROOM", px: 120, fg: L.meetInk }], 2.6, 1.3, "rgba(0,0,0,0)");
+    meet.position.set(11.25, 1.4, -0.49);
+    this.names = [tea, meet];
+    this.scene.add(tea, meet);
+  }
+
+  private lamp(x: number, y: number, z: number, color: number, dist: number) {
+    const l = new THREE.PointLight(color, 0, dist, 1.6);
+    l.position.set(x, y, z);
+    this.scene.add(l);
+    this.lamps.push(l);
+  }
+
+  private serverRack(x: number, z: number) {
+    const body = new THREE.MeshStandardMaterial({ color: 0x1c2029, metalness: 0.5, roughness: 0.5 });
+    this.add(this.rbox(0.75, 2.1, 0.8, 0.02), body, x, 1.05, z);
+    for (let k = 0; k < 9; k++) {
+      const led = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: k % 3 ? 0x2fe08d : 0x4f8dff, emissiveIntensity: 2 });
+      this.add(new THREE.BoxGeometry(0.5, 0.025, 0.02), led, x, 0.3 + k * 0.2, z + 0.41, { cast: false });
+      this.add(new THREE.BoxGeometry(0.02, 0.025, 0.55), led, x + 0.385, 0.3 + k * 0.2, z, { cast: false });
+    }
+    this.blocked.add(key(x, z));
+  }
+
+  // The left wall of the trading floor: eight chart screens, a ticker with the
+  // market sessions and three session clocks. No market data: the charts are made-up
+  // decoration without prices, and the ticker only says which markets are open.
+  private buildMarketWall() {
+    const { M } = this;
+    const X = -0.6;
+    const WALL_HT = 3.2;
+    this.add(new THREE.BoxGeometry(0.2, WALL_HT, 9.33), M.wall, X, WALL_HT / 2, 8.835);
+    const face = X + 0.1;
+    const onWall = (geo: THREE.BufferGeometry, mat: THREE.Material, y: number, z: number, out = 0.01) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(face + out, y, z);
+      m.rotation.y = Math.PI / 2;
+      this.scene.add(m);
+      return m;
+    };
+    const bezel = new THREE.MeshStandardMaterial({ color: 0x0b0d12, roughness: 0.4 });
+    for (let col = 0; col < 4; col++)
+      for (let row = 0; row < 2; row++) {
+        const z = 5.6 + col * 2.1;
+        const y = 1.3 + row * 0.75;
+        onWall(new THREE.PlaneGeometry(2.04, 0.74), bezel, y, z, 0.005);
+        const chart = this.charts[(col + row * 4) % CHARTS];
+        onWall(new THREE.PlaneGeometry(1.96, 0.66), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: chart.tex, emissiveIntensity: 0.95, roughness: 0.3 }), y, z, 0.012);
+      }
+    const ticker = canvasTex(2048, 64);
+    onWall(new THREE.PlaneGeometry(8.3, 0.26), new THREE.MeshBasicMaterial({ map: ticker.tex }), 0.72, 8.75, 0.01);
+    const clocks = SESSIONS.map((s, i) => {
+      const z = 6.65 + i * 2.1;
+      const cv = canvasTex(256, 300);
+      onWall(new THREE.PlaneGeometry(0.62, 0.72), new THREE.MeshBasicMaterial({ map: cv.tex, transparent: true }), 2.72, z, 0.01);
+      const lamp = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0x5a2a2f, emissiveIntensity: 0.8 });
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 12), lamp);
+      dot.position.set(face + 0.06, 2.85, z + 0.45);
+      this.scene.add(dot);
+      return { cv, lamp, s };
+    });
+    this.wall = { ticker, clocks, tickerX: 0, clockAt: -1 };
+    this.updateWall(0);
+  }
+
+  private updateWall(raw: number) {
+    const w = this.wall;
+    if (!w) return;
+    // One chart takes a new candle about every second.
+    this.chartT += raw;
+    if (this.chartT > 0.9 && !this.still) {
+      this.chartT = 0;
+      this.charts[Math.floor(Math.random() * CHARTS)].tick();
+    }
+    const now = Date.now();
+    const sec = Math.floor(now / 1000);
+    const open = w.clocks.map(({ s }) => sessionOpen(s, new Date(now)));
+    if (sec !== w.clockAt) {
+      w.clockAt = sec;
+      w.clocks.forEach(({ cv, lamp, s }, i) => {
+        drawClock(cv, s.name, zoneTime(s.tz, new Date(now)));
+        lamp.emissive.setHex(open[i] ? 0x2fe08d : 0x5a2a2f);
+        lamp.emissiveIntensity = open[i] ? 2.2 : 0.8;
+      });
+    }
+    if (this.still && raw) return;
+    // The ticker scrolls: which markets are open, and the house rules.
+    w.tickerX = (w.tickerX + raw * 120) % 1600;
+    const g = w.ticker.g;
+    g.fillStyle = "#05070b";
+    g.fillRect(0, 0, 2048, 64);
+    g.font = "700 38px ui-monospace, Menlo, monospace";
+    g.textBaseline = "middle";
+    const items: [string, string][] = [
+      ...w.clocks.map(({ s }, i): [string, string] => [`${s.name} ${open[i] ? "OPEN ▲" : "CLOSED"}`, open[i] ? "#47f0a0" : "#8a97ab"]),
+      ["TRADE YOUR PLAN", "#ffb547"],
+      ["STOP WHEN YOUR RULES SAY STOP", "#ffb547"],
+    ];
+    let x = -w.tickerX;
+    while (x < 2048)
+      for (const [text, color] of items) {
+        g.fillStyle = color;
+        g.fillText(text, x, 34);
+        x += g.measureText(text).width + 90;
+      }
+    w.ticker.tex.needsUpdate = true;
   }
 
   private chairMesh(x: number, z: number, rotY: number) {
@@ -1020,16 +1191,21 @@ export class FloorEngine {
     const { M } = this;
     DESK_TABLES.forEach(({ x0, z, first }) => {
       const cx = x0 + 2;
-      this.add(this.rbox(5.4, 0.06, 0.95, 0.03), M.oak, cx, 0.75, z);
+      this.add(this.rbox(5.4, 0.06, 0.95, 0.03), M.desk, cx, 0.75, z);
       [-2.55, 2.55].forEach((dx) => this.add(this.rbox(0.08, 0.72, 0.85, 0.02), M.alu, cx + dx, 0.36, z));
       for (let i = 0; i < 5; i++) {
         const x = x0 + i;
         const id = first + i;
         this.add(new THREE.BoxGeometry(0.05, 0.28, 0.05), M.alu, x, 0.92, z - 0.22);
         this.add(new THREE.BoxGeometry(0.22, 0.012, 0.16), M.alu, x, 0.785, z - 0.22);
-        const screen = this.add(this.rbox(0.62, 0.38, 0.025, 0.012), new THREE.MeshStandardMaterial({ color: 0x0f0f10, roughness: 0.2, emissive: 0x000000 }), x, 1.12, z - 0.19) as Desk["screen"];
+        // Two screens, turned in a little; charts show while someone is at the desk.
+        const screens = [-1, 1].map((sd) => {
+          const s = this.add(this.rbox(0.44, 0.28, 0.025, 0.01), new THREE.MeshStandardMaterial({ color: 0x07090d, roughness: 0.25, emissive: 0x000000 }), x + sd * 0.225, 1.1, z - 0.19) as Desk["screens"][number];
+          s.rotation.y = -sd * 0.2;
+          this.hits.set(s, id);
+          return s;
+        });
         this.add(this.rbox(0.36, 0.012, 0.12, 0.006), M.white, x, 0.79, z + 0.12);
-        this.hits.set(screen, id);
         this.hits.set(this.chairMesh(x, z + 1.0, 0), id);
         const light = new THREE.PointLight(0xffe2b0, 0, 2.6, 1.6);
         light.position.set(x, 1.6, z + 0.35);
@@ -1038,16 +1214,25 @@ export class FloorEngine {
         num.position.set(x, 0.84, z + 0.4);
         this.scene.add(num);
         this.blocked.add(key(x, z));
-        this.desks.push({ id, x, z, chairX: x, chairZ: z + 1, screen, light, owner: null, tag: null, person: null });
+        this.desks.push({ id, x, z, chairX: x, chairZ: z + 1, screens, light, owner: null, tag: null, person: null });
       }
     });
     this.desks.sort((a, b) => a.id - b.id);
   }
 
   private setDeskOn(d: Desk, o: DeskOccupant | null) {
-    d.light.intensity = o ? 3.2 : 0;
-    d.screen.material.emissive.setHex(o ? 0x4f8df5 : 0x000000);
-    d.screen.material.emissiveIntensity = o ? 0.85 : 0;
+    const L = LOOKS[this.shade];
+    d.light.color.setHex(L.deskLight);
+    d.light.intensity = o ? L.deskLightI : 0;
+    d.screens.forEach((s, i) => {
+      const map = o ? this.charts[(d.id * 2 + i) % CHARTS].tex : null;
+      if (s.material.emissiveMap !== map) {
+        s.material.emissiveMap = map;
+        s.material.needsUpdate = true;
+      }
+      s.material.emissive.setHex(o ? 0xffffff : 0x000000);
+      s.material.emissiveIntensity = o ? 0.95 : 0;
+    });
     if (d.tag) {
       this.scene.remove(d.tag);
       this.hits.delete(d.tag);
@@ -1432,6 +1617,155 @@ export class FloorEngine {
       }
     }
   }
+}
+
+// A floor texture covers 2×2 tiles.
+function setMap(m: THREE.MeshStandardMaterial, canvas: HTMLCanvasElement, w: number, h: number) {
+  m.map?.dispose();
+  const t = new THREE.CanvasTexture(canvas);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(w / 2, h / 2);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  m.map = t;
+  m.needsUpdate = true;
+}
+
+function canvasTex(w: number, h: number) {
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return { c, g: c.getContext("2d")!, tex };
+}
+
+// A screen's chart: made-up candles (no prices) that take a new candle on tick().
+type Chart = { tex: THREE.CanvasTexture; tick(): void };
+const SYMBOLS = ["NQ", "ES", "GC", "CL", "6E", "BTC", "YM", "RTY"];
+function makeChart(k: number): Chart {
+  const { g, tex } = canvasTex(256, 160);
+  const bars: [number, number, number, number][] = [];
+  let p = 100;
+  const push = () => {
+    const o = p;
+    p += (Math.random() - 0.48) * 3;
+    bars.push([o, p, Math.max(o, p) + Math.random() * 1.5, Math.min(o, p) - Math.random() * 1.5]);
+  };
+  for (let i = 0; i < 40; i++) push();
+  const line = k % 3 === 2;
+  const draw = () => {
+    g.fillStyle = "#05070b";
+    g.fillRect(0, 0, 256, 160);
+    g.strokeStyle = "#121826";
+    g.lineWidth = 1;
+    for (let y = 20; y < 160; y += 28) {
+      g.beginPath();
+      g.moveTo(0, y);
+      g.lineTo(256, y);
+      g.stroke();
+    }
+    const hi = Math.max(...bars.map((b) => b[2]));
+    const lo = Math.min(...bars.map((b) => b[3]));
+    const Y = (v: number) => 150 - ((v - lo) / (hi - lo + 0.01)) * 125;
+    if (line) {
+      g.strokeStyle = "#ffb547";
+      g.lineWidth = 3;
+      g.beginPath();
+      bars.forEach((b, i) => g.lineTo(6 + i * 6.2, Y(b[1])));
+      g.stroke();
+    } else
+      bars.forEach((b, i) => {
+        const x = 6 + i * 6.2;
+        g.fillStyle = g.strokeStyle = b[1] >= b[0] ? "#2fe08d" : "#ff4d5e";
+        g.beginPath();
+        g.moveTo(x, Y(b[2]));
+        g.lineTo(x, Y(b[3]));
+        g.stroke();
+        g.fillRect(x - 2, Math.min(Y(b[0]), Y(b[1])), 4, Math.max(2, Math.abs(Y(b[0]) - Y(b[1]))));
+      });
+    g.fillStyle = "#c8d6ea";
+    g.font = "600 16px ui-monospace, Menlo, monospace";
+    g.fillText(SYMBOLS[k % SYMBOLS.length], 8, 18);
+    tex.needsUpdate = true;
+  };
+  draw();
+  return {
+    tex,
+    tick() {
+      push();
+      bars.shift();
+      draw();
+    },
+  };
+}
+
+// Hours and minutes in a time zone, as a decimal hour, plus the weekday.
+function zoneTime(tz: string, d: Date) {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "numeric", weekday: "short", hourCycle: "h23" }).formatToParts(d);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "0";
+  return { h: +get("hour") + +get("minute") / 60, day: get("weekday") };
+}
+
+function sessionOpen(s: (typeof SESSIONS)[number], d: Date) {
+  const { h, day } = zoneTime(s.tz, d);
+  return day !== "Sat" && day !== "Sun" && h >= s.open && h < s.close;
+}
+
+function drawClock({ g, tex }: ReturnType<typeof canvasTex>, name: string, { h }: { h: number }) {
+  g.clearRect(0, 0, 256, 300);
+  g.fillStyle = "#f7f8fa";
+  g.beginPath();
+  g.arc(128, 128, 120, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = "#1d2433";
+  g.lineWidth = 10;
+  g.stroke();
+  const hand = (a: number, len: number, w: number) => {
+    g.strokeStyle = "#1d2433";
+    g.lineWidth = w;
+    g.lineCap = "round";
+    g.beginPath();
+    g.moveTo(128, 128);
+    g.lineTo(128 + Math.sin(a) * len, 128 - Math.cos(a) * len);
+    g.stroke();
+  };
+  hand(((h % 12) / 12) * Math.PI * 2, 58, 11);
+  hand((h % 1) * Math.PI * 2, 90, 7);
+  g.fillStyle = "rgba(29,36,51,0.95)";
+  g.beginPath();
+  g.roundRect(28, 254, 200, 44, 22);
+  g.fill();
+  g.fillStyle = "#ffffff";
+  g.font = '700 26px -apple-system, "Segoe UI", sans-serif';
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillText(name, 128, 277);
+  tex.needsUpdate = true;
+}
+
+function tileTexture([a, line]: number[]) {
+  const n = 256;
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = n;
+  const g = cv.getContext("2d")!;
+  g.fillStyle = hex(a);
+  g.fillRect(0, 0, n, n);
+  for (let k = 0; k < 4000; k++) {
+    g.fillStyle = Math.random() < 0.5 ? "rgba(0,0,0,0.05)" : "rgba(255,255,255,0.025)";
+    g.fillRect(Math.random() * n, Math.random() * n, 1.4, 1.4);
+  }
+  g.strokeStyle = hex(line);
+  g.lineWidth = 4;
+  g.strokeRect(0, 0, n, n);
+  g.beginPath();
+  g.moveTo(n / 2, 0);
+  g.lineTo(n / 2, n);
+  g.moveTo(0, n / 2);
+  g.lineTo(n, n / 2);
+  g.stroke();
+  return cv;
 }
 
 function carpetTexture([c1, c2]: readonly [number, number]) {
